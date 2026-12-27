@@ -257,6 +257,29 @@ test('FR-051: the page says when a notice is over, or ends too early', async ({ 
   await expect(page.getByText('Thông báo hết hạn')).toHaveCount(0);
 });
 
+test('FR-051: undo is still there after looking into the message, and a year can be typed', async ({ page }) => {
+  await open(page);
+  await slide(page, 25);
+  await page.getByRole('button', { name: vi.reset, exact: true }).click();
+  await page.getByLabel(vi['message.text']!, { exact: true }).click();
+  await page.getByRole('button', { name: vi.undo, exact: true }).click();
+  expect((await settings(page)).style.opacity).toBe(25);
+
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  const until = page.getByLabel(vi['message.until']!);
+  for (const early of ['0002-02-03', '0202-02-03', '20277-02-03']) {
+    await until.evaluate((input, value) => {
+      (input as HTMLInputElement).value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, early);
+    expect((await settings(page)).occasions.tet.notice.until).toBe('');
+  }
+  await page.getByRole('switch', { name: vi.motion }).click();
+  await page.getByRole('switch', { name: vi.frame, exact: true }).click();
+  await expect(shown(page).locator('.notice')).toBeVisible();
+  await expect(page.getByText(vi['notice.empty']!)).toHaveCount(0);
+});
+
 test('FR-053: the opening frame can be tried by scrolling the preview', async ({ page }) => {
   await open(page);
   await page.getByRole('switch', { name: vi.bloom }).click();

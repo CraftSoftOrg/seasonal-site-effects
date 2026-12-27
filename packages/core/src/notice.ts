@@ -47,7 +47,8 @@ export class NoticeBar {
   constructor(
     color: string,
     private closed: boolean,
-    private readonly onClose: () => void,
+    /** `byKeyboard`: the focus has to go somewhere else. */
+    private readonly onClose: (byKeyboard: boolean) => void,
     /** Called when the bar appears or disappears by itself. */
     private readonly onChange: () => void,
   ) {
@@ -55,11 +56,11 @@ export class NoticeBar {
     line.append(this.message, ' ', this.left);
     this.close.type = 'button';
     this.close.textContent = '×';
-    this.close.addEventListener('click', () => {
+    this.close.addEventListener('click', ({ detail }) => {
       this.closed = true;
-      this.onClose();
       this.refresh();
       this.onChange();
+      this.onClose(detail === 0);
     });
     this.element.className = 'notice';
     this.element.style.setProperty('--color', color);

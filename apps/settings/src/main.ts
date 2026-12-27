@@ -45,7 +45,7 @@ if (config.mode === 'fixed' && config.fixedOccasion) view.occasion = config.fixe
 let t: Translate = translator(language);
 let controls: Control[] = [];
 let resized = (): void => {};
-const frame = h('iframe', { src: './preview.html', tabindex: '-1' });
+const frame = h('iframe', { src: './preview.html' });
 
 function soonestOccasion(): string {
   const enabled = OCCASIONS.filter(({ id }) => config.occasions[id]!.enabled);
@@ -357,7 +357,7 @@ function noticeGroup(): Control {
         () => notice().until,
         // Without a last day there is nothing to count down to.
         (until) => set({ until, ...(until === '' && notice().countdown === 'until' ? { countdown: 'none' } : {}) }),
-        { hint: t('message.until.hint') },
+        { hint: t('message.until.hint'), min: '2020-01-01', max: '2099-12-31' },
       ),
       hasText,
     ),
@@ -429,16 +429,19 @@ function notices(): string[] {
   const list: string[] = [];
   if (config.mode === 'auto' && !settingsOf(shown).enabled) list.push(t('notice.disabled', { occasion: occasionName(shown) }));
   if (config.mode === 'fixed') list.push(t('notice.fixed', { occasion: occasionName(shown) }));
-  if (!style.motion && !hasFrame) list.push(t('notice.empty'));
+  const { text, until } = settingsOf(shown).notice;
+  const expired = until !== '' && until < localDate(now);
+  if (!style.motion && !hasFrame) {
+    if (!text || expired) list.push(t('notice.empty'));
+  }
   else if (view.device === 'phone' && !style.showOnMobile) list.push(t('notice.mobile'));
   else if (style.motion && matchMedia('(prefers-reduced-motion: reduce)').matches) list.push(t('notice.calm'));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (hasFrame && style.bloom && !calm && (view.device === 'desktop' || style.showOnMobile)) list.push(t('notice.scroll'));
-  const { text, until } = settingsOf(shown).notice;
   if (text && until) {
     const start = nextPeriod(OCCASIONS.find(({ id }) => id === shown)!, settingsOf(shown), now)?.start;
     const date = formatDate(until, language);
-    if (until < localDate(now)) list.push(t('notice.expired', { date }));
+    if (expired) list.push(t('notice.expired', { date }));
     else if (config.mode === 'auto' && start && until < start) list.push(t('notice.expiresFirst', { date, occasion: occasionName(shown) }));
   }
   return list;

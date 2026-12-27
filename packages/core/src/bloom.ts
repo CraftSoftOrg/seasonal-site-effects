@@ -20,17 +20,19 @@ export function readShare(scrolled: number, pageHeight: number, screenHeight: nu
   return room < 1 ? null : Math.min(1, Math.max(0, scrolled / room));
 }
 
-/** Follows how much of the page was read. It never goes back, except when the address changes without a reload. */
+/** Pages often become longer, or scroll back to the top, a moment after they open. */
+const SETTLE_MS = 1000;
+
+/** Follows how much of the page was read. The step only goes back when the address changes without a reload. */
 export class ReadingProgress {
-  step = BLOOM_STEPS;
-  private furthest = 0;
+  step = 0;
   private address = location.pathname;
   private frame = 0;
-  // Pages grow while pictures and comments load.
+  private settling = 0;
   private readonly growth = new ResizeObserver(() => this.schedule());
 
   constructor(private readonly onStep: () => void) {
-    this.measure();
+    if (!this.follow()) this.settle();
     addEventListener('scroll', this.schedule, { passive: true });
     addEventListener('resize', this.schedule);
     this.growth.observe(document.documentElement);
@@ -39,6 +41,7 @@ export class ReadingProgress {
 
   stop(): void {
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.settling);
     removeEventListener('scroll', this.schedule);
     removeEventListener('resize', this.schedule);
     this.growth.disconnect();
@@ -47,20 +50,35 @@ export class ReadingProgress {
   private readonly schedule = (): void => {
     this.frame ||= requestAnimationFrame(() => {
       this.frame = 0;
-      const before = this.step;
-      this.measure();
-      if (this.step !== before) this.onStep();
+      if (location.pathname !== this.address) {
+        this.address = location.pathname;
+        this.settle(true);
+      } else if (!this.settling) this.notify(() => this.follow());
     });
   };
 
-  private measure(): void {
-    if (location.pathname !== this.address) {
-      this.address = location.pathname;
-      this.furthest = 0;
-    }
+  /** Waits for the page to take its shape. One that still does not scroll has nothing to wait for, so it opens. */
+  private settle(restart = false): void {
+    clearTimeout(this.settling);
+    this.settling = window.setTimeout(() => {
+      this.settling = 0;
+      this.notify(() => {
+        if (restart) this.step = 0;
+        if (!this.follow()) this.step = BLOOM_STEPS;
+      });
+    }, SETTLE_MS);
+  }
+
+  /** False when the page does not scroll. Later that only means a menu or a dialog is holding it still. */
+  private follow(): boolean {
     const share = readShare(scrollY, document.documentElement.scrollHeight, innerHeight);
-    // Not remembered: a page that is still loading may be too short to scroll.
-    if (share !== null) this.furthest = Math.max(this.furthest, share);
-    this.step = share === null ? BLOOM_STEPS : Math.round(this.furthest * BLOOM_STEPS);
+    if (share !== null) this.step = Math.max(this.step, Math.round(share * BLOOM_STEPS));
+    return share !== null;
+  }
+
+  private notify(measure: () => void): void {
+    const before = this.step;
+    measure();
+    if (this.step !== before) this.onStep();
   }
 }

@@ -152,7 +152,10 @@ export class Decoration {
     this.notice = new NoticeBar(
       this.occasion.color,
       options.noticeClosed ?? false,
-      () => options.onNoticeClose?.(),
+      (byKeyboard) => {
+        options.onNoticeClose?.();
+        if (byKeyboard) this.button.element.focus({ preventScroll: true });
+      },
       () => this.render(),
     );
     if (options.notice) this.notice.update(options.notice);

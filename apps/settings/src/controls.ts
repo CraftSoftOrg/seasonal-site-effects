@@ -120,7 +120,7 @@ export function field(
   label: string,
   read: () => string,
   write: (value: string) => void,
-  { hint, ...properties }: { hint: string; maxlength?: number; placeholder?: string },
+  { hint, ...properties }: { hint: string; maxlength?: number; placeholder?: string; min?: string; max?: string },
 ): Control {
   const id = newId();
   const input = h('input', {
@@ -130,11 +130,13 @@ export function field(
     autocomplete: 'off',
     'aria-describedby': `${id}-hint`,
     oninput: () => {
-      // A partly typed date reads as empty and must not erase the one before.
-      if (!input.validity.badInput) write(input.value);
+      // While a date is typed it can be incomplete, or in the year 2 on the way to 2027.
+      if (input.validity.valid) write(input.value);
     },
     onblur: () => {
-      if (!input.validity.badInput) write(input.value.trim());
+      const value = input.value.trim();
+      // Leaving an untouched field is not a change.
+      if (input.validity.valid && value !== read()) write(value);
       input.value = read();
     },
   });

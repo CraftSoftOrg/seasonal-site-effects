@@ -29,6 +29,8 @@ for (const id of OCCASIONS) {
     await page.waitForTimeout(1000);
     await expect(layer(page)).toHaveAttribute('data-bloom', '8');
     // The pictures of earlier steps are gone.
+    const seen = await decor(page).pieces().evaluateAll((pieces) => pieces.map((piece) => getComputedStyle(piece.lastElementChild!).opacity));
+    expect(new Set(seen)).toEqual(new Set(['1']));
     for (const count of await decor(page).pieces().evaluateAll((pieces) => pieces.map((piece) => piece.childElementCount))) expect(count).toBe(1);
 
     await page.unrouteAll();
@@ -45,24 +47,38 @@ test('FR-052: everything is open at once with reduced motion', async ({ page }) 
   await expect(layer(page)).toHaveAttribute('data-bloom', '8');
 });
 
-test('FR-052: everything is open on a page that does not scroll, until the page grows', async ({ page }) => {
+test('FR-052: a page that does not scroll opens within a moment and stays open when it grows', async ({ page }) => {
   await page.route(SITE + '?decor-preview=tet', async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace('</head>', '<style>main, footer { display: none }</style></head>') });
   });
   await visit(page, { path: '?decor-preview=tet', config: config() });
-  await expect(decor(page).pieces('top')).toHaveCount(2);
-  await expect(layer(page)).toHaveAttribute('data-bloom', '8');
+  await expect(layer(page)).toHaveAttribute('data-bloom', '8', { timeout: 3000 });
   await page.addStyleTag({ content: 'main { display: block !important }' });
-  await expect(layer(page)).toHaveAttribute('data-bloom', '0');
+  await page.waitForTimeout(1500);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '8');
 });
 
-test('FR-052: another address in the same page starts again', async ({ page }) => {
+test('FR-052: a menu that stops the page from scrolling changes nothing', async ({ page }) => {
   await visit(page, { path: '?decor-preview=tet', config: config() });
   await expect(layer(page)).toHaveAttribute('data-bloom', '0');
-  await scrollShare(page, 1);
-  await expect(layer(page)).toHaveAttribute('data-bloom', '8');
-  await page.evaluate(() => history.pushState(null, '', '/story'));
-  await scrollShare(page, 0);
+  await scrollShare(page, 0.25);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '2');
+  for (const position of ['fixed', '']) {
+    await page.evaluate((value) => (document.body.style.position = value), position);
+    await page.waitForTimeout(1300);
+    await expect(layer(page)).toHaveAttribute('data-bloom', '2');
+  }
+});
+
+test('FR-052: another address in the same page starts again, even when it scrolls to the top late', async ({ page }) => {
+  await visit(page, { path: '?decor-preview=tet', config: config() });
   await expect(layer(page)).toHaveAttribute('data-bloom', '0');
+  await scrollShare(page, 0.9);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '7');
+  await page.evaluate(() => history.pushState(null, '', '/story'));
+  await scrollShare(page, 1);
+  await page.waitForTimeout(300);
+  await scrollShare(page, 0);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '0', { timeout: 3000 });
 });

@@ -71,6 +71,7 @@ test('FR-050: the keyboard closes it', async ({ page, browserName }) => {
   for (let i = 0; i < 20 && !(await close.evaluate((button) => button.matches(':focus'))); i += 1) await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(decor(page).notice).toBeHidden();
+  await expect(decor(page).button).toBeFocused();
   const size = { width: 32, height: 32 };
   await page.evaluate(() => sessionStorage.clear());
   await page.reload();
