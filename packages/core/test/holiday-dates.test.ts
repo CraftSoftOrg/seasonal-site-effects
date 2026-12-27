@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getHolidayDate } from '../src/index.js';
+import { getHolidayDate } from '../src/holiday-dates.js';
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2027 + i);
 

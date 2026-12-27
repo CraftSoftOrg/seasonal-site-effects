@@ -1,16 +1,25 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { SIZE_LIMIT, findOversized, findRuntimeDependencies } from './package-rules.mjs';
+import { ART_LIMIT, SIZE_LIMIT, findRuntimeDependencies, groupSizes } from './package-rules.mjs';
 
 describe('package rules', () => {
-  it('accepts code whose compressed size is within the limit', () => {
-    expect(findOversized({ 'a.js': 'a'.repeat(SIZE_LIMIT * 10) })).toEqual([]);
+  it('adds up all code files', () => {
+    const half = Math.ceil(SIZE_LIMIT / 2) + 1;
+    const [code] = groupSizes({ 'a.js': randomBytes(half), 'nested/b.js': randomBytes(half) });
+    expect(code.name).toBe('code');
+    expect(code.size).toBeGreaterThan(code.limit);
   });
 
-  it('reports code whose compressed size is over the limit', () => {
-    const [found] = findOversized({ 'a.js': randomBytes(SIZE_LIMIT + 1) });
-    expect(found.name).toBe('a.js');
-    expect(found.size).toBeGreaterThan(SIZE_LIMIT);
+  it('measures the pictures of each occasion on their own', () => {
+    const groups = groupSizes({
+      'core.js': 'a',
+      'art/mid-autumn-frame.js': randomBytes(ART_LIMIT),
+      'art/mid-autumn-particles.js': 'a',
+      'art/tet-frame.js': 'a',
+    });
+    const over = groups.filter(({ size, limit }) => size > limit).map(({ name }) => name);
+    expect(groups).toHaveLength(3);
+    expect(over).toEqual(['pictures of mid-autumn']);
   });
 
   it('allows development dependencies only', () => {

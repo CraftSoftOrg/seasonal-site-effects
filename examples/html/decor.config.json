@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "mode": "auto",
+  "style": {
+    "opacity": 60,
+    "area": "full",
+    "edgeWidth": 15,
+    "motion": true,
+    "density": "low",
+    "speed": "slow",
+    "size": "medium",
+    "frame": true,
+    "frameSides": [
+      "top"
+    ],
+    "showOnMobile": true
+  },
+  "visitorToggle": {
+    "visible": true,
+    "corner": "bottom-right"
+  },
+  "occasions": {
+    "tet": {
+      "enabled": true,
+      "daysBefore": 14,
+      "daysAfter": 6
+    },
+    "midAutumn": {
+      "enabled": true,
+      "daysBefore": 10,
+      "daysAfter": 0
+    },
+    "christmas": {
+      "enabled": true,
+      "daysBefore": 24,
+      "daysAfter": 1
+    }
+  }
+}

@@ -14,7 +14,10 @@
     "build": "pnpm -r build",
     "check:package": "node scripts/check-package.mjs packages/core",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm check:package",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "art": "node scripts/draw-art.mjs",
+    "demo": "pnpm build && node scripts/serve.mjs",
+    "demo:phone": "pnpm build && node scripts/serve.mjs --host"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

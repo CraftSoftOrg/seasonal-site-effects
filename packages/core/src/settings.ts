@@ -1,0 +1,6 @@
+// Shared with the settings page, so both follow the same rules. Not part of the public interface.
+export * from './config.js';
+export { nextPeriod, type Period } from './calendar.js';
+export { Decoration } from './decoration.js';
+export { OCCASIONS, type Occasion } from './occasions/index.js';
+export { DEFAULT_CONFIG_URL, PREVIEW_PARAMETER } from './start.js';

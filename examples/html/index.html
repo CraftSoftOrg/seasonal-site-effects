@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiệm Gốm Bến Sông</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- This single line installs the decorations. -->
+    <script type="module" src="/package/auto.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Tiệm Gốm Bến Sông</strong>
+      <nav><a href="#shop">Sản phẩm</a> <a href="#story">Chuyện làm gốm</a> <a href="#contact">Liên hệ</a></nav>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>Gốm men tro, nung củi, dùng mỗi ngày</h1>
+        <p>Trang mẫu để thử trang trí. Tiệm và sản phẩm không có thật.</p>
+        <button id="order" type="button">Đặt hàng</button>
+        <button id="open-dialog" type="button">Xem giỏ hàng</button>
+        <output id="ordered" for="order"></output>
+      </section>
+      <section id="shop" class="shop">
+        <article><div class="pot a"></div><h2>Chén men tro</h2><p>Miệng chén mỏng, đáy dày, giữ trà ấm lâu. Mỗi chiếc có vệt men khác nhau.</p><b>95.000 đ</b></article>
+        <article><div class="pot b"></div><h2>Bình cổ cao</h2><p>Cắm vừa một cành. Lòng bình tráng men nên không thấm nước ra bàn.</p><b>320.000 đ</b></article>
+        <article><div class="pot c"></div><h2>Đĩa lòng sâu</h2><p>Dùng cho món có nước. Xếp chồng được, dùng được trong lò vi sóng.</p><b>140.000 đ</b></article>
+      </section>
+      <section id="story">
+        <h2>Chuyện làm gốm</h2>
+        <p>Đất lấy ở bãi bồi sau mùa nước, phơi hai tháng rồi mới nhào. Xương gốm vì thế có hạt nhỏ, cầm lên thấy nhám tay ở chân chén.</p>
+        <p>Men pha từ tro bếp và đá vôi. Lửa củi không đều, chỗ gần miệng lò ngả vàng, chỗ khuất ngả xanh. Tiệm không sửa những khác biệt đó.</p>
+        <p>Mỗi mẻ nung ba ngày, nguội thêm hai ngày. Mở lò xong tiệm gõ từng món, món nào tiếng đục thì để lại làm chậu cây.</p>
+      </section>
+      <section id="contact">
+        <h2>Liên hệ</h2>
+        <form>
+          <label>Lời nhắn <textarea id="message" rows="4"></textarea></label>
+        </form>
+      </section>
+    </main>
+    <footer>Tiệm Gốm Bến Sông, trang mẫu</footer>
+    <dialog id="cart"><h2>Giỏ hàng</h2><p>Chưa có món nào.</p><button id="close-dialog" type="button">Đóng</button></dialog>
+    <script>
+      let orders = 0;
+      const find = (id) => document.getElementById(id);
+      find('order').addEventListener('click', () => (find('ordered').value = String((orders += 1))));
+      find('open-dialog').addEventListener('click', () => find('cart').showModal());
+      find('close-dialog').addEventListener('click', () => find('cart').close());
+    </script>
+  </body>
+</html>

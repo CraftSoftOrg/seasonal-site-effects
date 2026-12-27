@@ -1,0 +1,7 @@
+{
+  "name": "@seasonal-site-effects/example-npm",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build --base ./" },
+  "dependencies": { "@seasonal-site-effects/core": "workspace:*" }
+}

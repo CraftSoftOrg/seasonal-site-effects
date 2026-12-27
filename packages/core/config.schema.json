@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Site decoration config",
+  "description": "Unknown keys are ignored with a console warning; out-of-range numbers are clamped at runtime.",
+  "type": "object",
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "fixed",
+        "off"
+      ],
+      "default": "auto"
+    },
+    "fixedOccasion": {
+      "enum": [
+        "tet",
+        "midAutumn",
+        "christmas"
+      ]
+    },
+    "style": {
+      "$ref": "#/$defs/style"
+    },
+    "visitorToggle": {
+      "type": "object",
+      "properties": {
+        "visible": {
+          "type": "boolean",
+          "default": true
+        },
+        "corner": {
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "default": "bottom-right"
+        }
+      }
+    },
+    "occasions": {
+      "type": "object",
+      "properties": {
+        "tet": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 14
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 6
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "midAutumn": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 10
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 0
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "christmas": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 24
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 1
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "mode": {
+        "const": "fixed"
+      }
+    },
+    "required": [
+      "mode"
+    ]
+  },
+  "then": {
+    "required": [
+      "fixedOccasion"
+    ]
+  },
+  "$defs": {
+    "style": {
+      "type": "object",
+      "properties": {
+        "opacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 60
+        },
+        "area": {
+          "enum": [
+            "full",
+            "edge"
+          ],
+          "default": "full"
+        },
+        "edgeWidth": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 40,
+          "default": 15
+        },
+        "motion": {
+          "type": "boolean",
+          "default": true
+        },
+        "density": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "low"
+        },
+        "speed": {
+          "enum": [
+            "slow",
+            "medium",
+            "fast"
+          ],
+          "default": "slow"
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "frame": {
+          "type": "boolean",
+          "default": true
+        },
+        "frameSides": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "top"
+          ]
+        },
+        "showOnMobile": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  }
+}
