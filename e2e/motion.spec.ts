@@ -81,3 +81,38 @@ test('a slow device ends the adaptive run with fewer stars', async ({ page }) =>
   // Too little time is left after the last reduction to judge the settled rate.
   expect(runs[2].settledFps).toBeNull();
 });
+
+test('the settled rate leaves out the time spent reducing stars', async ({ page }) => {
+  // Simulated device: a frame takes 60 ms while more than 30 stars are drawn, otherwise 16 ms.
+  await page.addInitScript(() => {
+    let now = 0;
+    let drawn = 0;
+    let nextId = 0;
+    let queue = new Map<number, FrameRequestCallback>();
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args: unknown[]) {
+      drawn += 1;
+      return Reflect.apply(drawImage, this, args);
+    };
+    const tick = () => {
+      now += drawn > 30 ? 60 : 16;
+      drawn = 0;
+      const callbacks = queue;
+      queue = new Map();
+      for (const callback of callbacks.values()) callback(now);
+    };
+    window.requestAnimationFrame = (callback) => {
+      if (queue.size === 0) setTimeout(tick, 0);
+      queue.set(++nextId, callback);
+      return nextId;
+    };
+    window.cancelAnimationFrame = (id) => void queue.delete(id);
+  });
+  await page.goto('http://localhost:4311/?seconds=10&count=60');
+  await page.locator('#measure').click();
+  await expect(page.locator('#output')).toBeVisible({ timeout: 25_000 });
+  const { runs } = JSON.parse(await page.locator('#result').inputValue());
+  expect(runs[1].settledFps).toBeLessThan(20);
+  expect(runs[2].averageFps).toBeLessThan(60);
+  expect(runs[2].settledFps).toBeGreaterThan(60);
+});

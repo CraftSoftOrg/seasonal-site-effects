@@ -49,9 +49,14 @@ export class StarEffect {
   private readonly resize = () => {
     const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     // Keep stars in place relative to the screen when the mobile address bar shows or hides.
-    for (const star of this.stars) {
-      star.x *= innerWidth / this.width;
-      star.y *= innerHeight / this.height;
+    // A page that starts hidden can report a size of 0, which leaves nothing to scale from.
+    if (this.width > 0 && this.height > 0) {
+      for (const star of this.stars) {
+        star.x *= innerWidth / this.width;
+        star.y *= innerHeight / this.height;
+      }
+    } else {
+      this.stars = this.stars.map(() => createStar(innerWidth, innerHeight));
     }
     this.width = innerWidth;
     this.height = innerHeight;

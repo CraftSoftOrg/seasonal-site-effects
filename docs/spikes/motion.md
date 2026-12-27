@@ -14,15 +14,15 @@ WBS-1.2, FR-007, FR-011, NFR-003. Trạng thái: **chờ đo trên điện tho�
    - **Cùng Wi-Fi**: mở địa chỉ "Network" mà lệnh trên in ra. Nếu không vào được, tường lửa đang chặn cổng 4310; dùng cách cáp USB.
 3. Đặt **thời gian tắt màn hình từ 5 phút trở lên** (màn hình tắt là lần đo bị huỷ). Tắt tiết kiệm pin, đóng ứng dụng khác, sạc trên 30%.
 4. Ghi tên máy và RAM, bấm **Đo**, không chạm màn hình khoảng 95 giây.
-5. Nghỉ 5 phút cho máy nguội rồi đo lần hai, vì lượt cuối luôn chạy lúc máy nóng nhất.
-6. Tải file kết quả hoặc chép nội dung trong ô, đặt vào `docs/spikes/motion-results/`.
+5. Tải file kết quả hoặc chép nội dung trong ô, đặt vào `docs/spikes/motion-results/`. **Lưu trước khi đo tiếp**, vì lần đo sau ghi đè lần trước.
+6. Nghỉ 5 phút cho máy nguội, đo lần hai rồi lưu. Hai lần khác nhau thì **kết luận theo lần thấp hơn**.
 
 Xem hiệu ứng mà không có khung đo: thêm `/?demo` vào địa chỉ. Đổi số sao: `/?count=80`.
 
 ## Đọc kết quả
 | Lượt | Ý nghĩa |
 |---|---|
-| `noEffect` | Máy khi không có hiệu ứng. Dưới 30 thì máy đã chậm sẵn, cần máy khác |
+| `noEffect` | Máy khi không có hiệu ứng. Dưới 29,5 thì máy đã chậm sẵn, cần máy khác; từ 29,5 đến dưới 30 thì ghi lại, chủ dự án quyết định |
 | `effect` | Có hiệu ứng, số sao cố định |
 | `adaptiveEffect` | Có hiệu ứng, tự giảm sao khi dưới 30. **Đây là lượt để kết luận** |
 
@@ -52,6 +52,9 @@ Một lần đo trước đó ở mức 20 lần, 4 giây mỗi lượt, cho 55 
 Giả lập chỉ làm chậm CPU, không giống GPU và bộ nhớ của điện thoại yếu.
 
 ## Kết quả trên máy thật
-| Máy, RAM | Trình duyệt | Không hiệu ứng | Có hiệu ứng | Tự giảm sao | Kết luận |
-|---|---|---|---|---|---|
-| | | | | | |
+Ghi `settledFps`; nếu là `null` thì ghi `averageFps` và chú thích.
+
+| Máy, RAM | Trình duyệt | Lần đo | Không hiệu ứng | Có hiệu ứng | Tự giảm sao | Kết luận |
+|---|---|---|---|---|---|---|
+| | | 1 | | | | |
+| | | 2 | | | | |
