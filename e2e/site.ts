@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 export const SITE = 'http://localhost:4312/';
-export const OCCASIONS = ['tet', 'midAutumn', 'christmas'] as const;
+export const OCCASIONS = ['tet', 'midAutumn', 'christmas', 'spring', 'summer', 'autumn', 'winter'] as const;
 
 /** Playwright looks inside open shadow roots, so these work like ordinary selectors. */
 export const decor = (page: Page) => {

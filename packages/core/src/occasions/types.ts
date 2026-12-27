@@ -31,8 +31,12 @@ export interface FramePiece {
 
 export interface Occasion {
   id: string;
+  /** A season is off until the owner turns it on, may last longer, and gives way to a holiday on the same day. */
+  kind: 'holiday' | 'season';
   /** Main day in a year as YYYY-MM-DD, or null when it is not known. */
   date: (year: number) => string | null;
+  /** The decoration never shows after this day (YYYY-MM-DD). */
+  lastDate?: (year: number) => string;
   daysBefore: number;
   daysAfter: number;
   /** Separate downloads, so one can fail without the other. */

@@ -1,6 +1,6 @@
 # seasonal-site-effects
 
-Decorative layer for websites on Vietnamese occasions: Tet, Mid-Autumn and Christmas. Not published yet.
+Decorative layer for websites: Tet, Mid-Autumn, Christmas and the four seasons (off by default). Not published yet.
 
 ## Try it locally
 
@@ -13,7 +13,7 @@ pnpm demo
 
 | Address | Content |
 |---|---|
-| http://localhost:4300/?decor-preview=tet | Sample website; also `midAutumn` and `christmas` |
+| http://localhost:4300/?decor-preview=tet | Sample website; also `midAutumn`, `christmas`, `spring`, `summer`, `autumn`, `winter` |
 | http://localhost:4300/setting/ | Settings page |
 | http://localhost:4300/npm/ | Sample that uses the npm package |
 

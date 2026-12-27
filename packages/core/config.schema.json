@@ -22,7 +22,11 @@
       "enum": [
         "tet",
         "midAutumn",
-        "christmas"
+        "christmas",
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
       ]
     },
     "style": {
@@ -115,6 +119,102 @@
               "minimum": 0,
               "maximum": 45,
               "default": 1
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "spring": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 0
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 91,
+              "default": 91
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "summer": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 0
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 91,
+              "default": 91
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "autumn": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 0
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 91,
+              "default": 90
+            },
+            "style": {
+              "$ref": "#/$defs/style"
+            }
+          }
+        },
+        "winter": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "daysBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 45,
+              "default": 0
+            },
+            "daysAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 91,
+              "default": 90
             },
             "style": {
               "$ref": "#/$defs/style"

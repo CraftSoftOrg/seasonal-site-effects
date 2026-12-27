@@ -19,10 +19,14 @@ function periodDays(occasion: Occasion, year: number, { daysBefore, daysAfter }:
   const date = occasion.date(year);
   if (!date) return null;
   const main = dayNumber(date);
-  return { start: main - daysBefore, end: main + daysAfter };
+  const last = occasion.lastDate ? dayNumber(occasion.lastDate(year)) : Infinity;
+  return { start: main - daysBefore, end: Math.min(main + daysAfter, last) };
 }
 
-/** The occasion to show on the visitor's date in automatic mode. When two overlap, the one that starts later wins. */
+/**
+ * The occasion to show on the visitor's date in automatic mode. When two overlap, a holiday wins over a season;
+ * between two of a kind, the one that starts later wins.
+ */
 export function findOccasion(
   config: SiteConfig,
   now: Date,
@@ -32,6 +36,11 @@ export function findOccasion(
   const day = today(now);
   const year = now.getFullYear();
   let found: { occasion: Occasion; start: number } | null = null;
+  const isBetter = (occasion: Occasion, start: number): boolean => {
+    if (!found) return true;
+    if (occasion.kind !== found.occasion.kind) return occasion.kind === 'holiday';
+    return start > found.start;
+  };
   for (const occasion of occasions) {
     const settings = config.occasions[occasion.id];
     if (!settings?.enabled) continue;
@@ -40,7 +49,7 @@ export function findOccasion(
     // Neighbouring years matter when a period crosses New Year.
     for (const candidate of [year - 1, year, year + 1]) {
       const period = periodDays(occasion, candidate, settings);
-      if (period && day >= period.start && day <= period.end && (!found || period.start > found.start)) {
+      if (period && day >= period.start && day <= period.end && isBetter(occasion, period.start)) {
         found = { occasion, start: period.start };
       }
     }

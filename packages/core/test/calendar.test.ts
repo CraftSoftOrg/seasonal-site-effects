@@ -93,3 +93,63 @@ describe('the end of the date table', () => {
     expect(messagesOn('2047-01-20')).toHaveLength(2);
   });
 });
+
+describe('seasons', () => {
+  const all = { occasions: Object.fromEntries(['spring', 'summer', 'autumn', 'winter'].map((id) => [id, { enabled: true }])) };
+
+  // Written by hand: [first day, last day, occasion]. Holidays interrupt a season, which then continues.
+  const years: Record<number, [string, string, string][]> = {
+    2027: [
+      ['2027-01-01', '2027-01-22', 'winter'],
+      ['2027-01-23', '2027-02-12', 'tet'],
+      ['2027-02-13', '2027-02-28', 'winter'],
+      ['2027-03-01', '2027-05-31', 'spring'],
+      ['2027-06-01', '2027-08-31', 'summer'],
+      ['2027-09-01', '2027-09-04', 'autumn'],
+      ['2027-09-05', '2027-09-15', 'midAutumn'],
+      ['2027-09-16', '2027-11-30', 'autumn'],
+      ['2027-12-01', '2027-12-26', 'christmas'],
+      ['2027-12-27', '2027-12-31', 'winter'],
+    ],
+    // A leap year; Tet is on 26 January and Mid-Autumn on 3 October.
+    2028: [
+      ['2028-01-01', '2028-01-11', 'winter'],
+      ['2028-01-12', '2028-02-01', 'tet'],
+      ['2028-02-02', '2028-02-29', 'winter'],
+      ['2028-03-01', '2028-05-31', 'spring'],
+      ['2028-06-01', '2028-08-31', 'summer'],
+      ['2028-09-01', '2028-09-22', 'autumn'],
+      ['2028-09-23', '2028-10-03', 'midAutumn'],
+      ['2028-10-04', '2028-11-30', 'autumn'],
+      ['2028-12-01', '2028-12-26', 'christmas'],
+      ['2028-12-27', '2028-12-31', 'winter'],
+    ],
+  };
+  it.each([[2027, 365], [2028, 366]])('are right on every day of %i', (year, length) => {
+    const wrong: string[] = [];
+    let days = 0;
+    for (const day = on(`${year}-01-01`); day.getFullYear() === year; day.setDate(day.getDate() + 1)) {
+      const text = `${year}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      const want = years[year]!.find(([first, last]) => text >= first && text <= last)?.[2];
+      if (idOn(text, all) !== want) wrong.push(text);
+      days += 1;
+    }
+    expect(days).toBe(length);
+    expect(wrong).toEqual([]);
+  });
+
+  it('are off until they are turned on', () => {
+    expect(OCCASIONS.filter(({ id }) => !config.occasions[id]!.enabled).map(({ id }) => id)).toEqual(['spring', 'summer', 'autumn', 'winter']);
+  });
+
+  it('give way to a holiday that started earlier', () => {
+    const early = { occasions: { christmas: { daysBefore: 45 }, winter: { enabled: true } } };
+    expect(idOn('2027-12-05', early)).toBe('christmas');
+  });
+
+  it('never run past their last day', () => {
+    const late = { occasions: { winter: { enabled: true, daysAfter: 91 } } };
+    expect(idOn('2027-02-28', { occasions: { ...late.occasions, tet: { enabled: false } } })).toBe('winter');
+    expect(idOn('2027-03-01', late)).toBeNull();
+  });
+});

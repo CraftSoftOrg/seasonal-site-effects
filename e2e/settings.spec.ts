@@ -192,6 +192,27 @@ test('the preview shows changes again after its visitor button was tried', async
   await expect(shown(page).locator('.piece')).not.toHaveCount(0);
 });
 
+test('FR-047: seasons have their own group, can be tried while off, and reach the copied text', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('group', { name: vi.holidays }).getByRole('button')).toHaveCount(3);
+  const seasons = page.getByRole('group', { name: vi.seasons });
+  await expect(seasons.getByRole('button')).toHaveCount(4);
+  for (const id of ['spring', 'summer', 'autumn', 'winter']) {
+    const name = vi[`occasion.${id}`]!;
+    await seasons.getByRole('button', { name: vi[`leaf.${id}`] }).click();
+    await expect(shown(page)).toHaveAttribute('data-seasonal-decor', id);
+    await expect(page.getByText(`${name} đang tắt nên`)).toBeVisible();
+    await page.getByRole('switch', { name: `Hiện ${name} trên website` }).click();
+    await expect(page.getByText(`${name} đang tắt nên`)).toHaveCount(0);
+    expect((await settings(page)).occasions[id].enabled).toBe(true);
+  }
+  // Winter 2026 is running on this date and ends with February.
+  await expect(page.locator('#period')).toHaveText('Lần tới: 01/12/2026 đến 28/02/2027');
+  await page.getByLabel(vi.daysAfter!).fill('200');
+  await page.getByLabel(vi.daysAfter!).blur();
+  await expect(page.getByLabel(vi.daysAfter!)).toHaveValue('91');
+});
+
 test('FR-033: a hard to read setting gives a warning and can still be copied', async ({ page }) => {
   await open(page);
   const warning = page.locator('.warning');
@@ -230,9 +251,9 @@ test('the preview says why nothing shows', async ({ page }) => {
   await expect(page.getByText(vi['notice.off']!)).toBeVisible();
   await expect(shown(page)).toHaveCount(0);
   await pick(page, vi.mode!, vi['mode.auto']!);
-  await page.getByRole('switch', { name: 'Hiện vào dịp Tết' }).click();
+  await page.getByRole('switch', { name: 'Hiện Tết trên website' }).click();
   await expect(page.getByText('Tết đang tắt nên')).toBeVisible();
-  await expect(shown(page)).toHaveCount(0);
+  await expect(shown(page)).toHaveCount(1);
 });
 
 test('NFR-012: the page works with the keyboard alone', async ({ page, browserName }) => {

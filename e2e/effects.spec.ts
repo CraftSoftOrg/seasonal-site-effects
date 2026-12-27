@@ -3,7 +3,7 @@ import { OCCASIONS, SITE, decor, painted, visit } from './site.js';
 
 const preview = (id: string) => `?decor-preview=${id}`;
 const withStyle = (style: object) => ({ version: 1, style });
-const ART = { tet: 'tet', midAutumn: 'mid-autumn', christmas: 'christmas' };
+const ART = { tet: 'tet', midAutumn: 'mid-autumn', christmas: 'christmas', spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' };
 
 for (const id of OCCASIONS) {
   test(`FR-007 and FR-009: ${id} shows its own pictures and downloads no others`, async ({ page }) => {

@@ -3,6 +3,7 @@ import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/800.css';
 import {
   DAY_LIMITS,
+  daysAfterLimits,
   MODES,
   OCCASIONS,
   STYLE_FIELDS,
@@ -44,29 +45,31 @@ let resized = (): void => {};
 const frame = h('iframe', { src: './preview.html', tabindex: '-1' });
 
 function soonestOccasion(): string {
-  const starts = OCCASIONS.map(({ id }, index) => ({
-    id,
-    start: nextPeriod(OCCASIONS[index]!, config.occasions[id]!, now)?.start ?? '9999',
+  const enabled = OCCASIONS.filter(({ id }) => config.occasions[id]!.enabled);
+  const starts = (enabled.length ? enabled : OCCASIONS).map((occasion) => ({
+    id: occasion.id,
+    start: nextPeriod(occasion, config.occasions[occasion.id]!, now)?.start ?? '9999',
   }));
   return starts.sort((a, b) => a.start.localeCompare(b.start))[0]!.id;
 }
 
 const monthName = (date: Date, locale: string): string =>
   date.toLocaleDateString(locale, { month: language === 'vi' ? 'numeric' : 'long' });
+const selected = () => OCCASIONS.find(({ id }) => id === view.occasion)!;
 const occasionName = (id: string): string => t(`occasion.${id}` as TextKey);
 const settingsOf = (id: string) => config.occasions[id]!;
 
-/** What the website shows during the selected occasion. */
-function visibleOccasion(): string | null {
+/** What the preview shows. An occasion that is off can be previewed too; a notice says the website does not show it. */
+function previewedOccasion(): string | null {
   if (config.mode === 'off') return null;
   if (config.mode === 'fixed') return config.fixedOccasion ?? null;
-  return settingsOf(view.occasion).enabled ? view.occasion : null;
+  return view.occasion;
 }
 
 function sendPreview(): void {
   const message: PreviewMessage = {
     config,
-    occasion: visibleOccasion(),
+    occasion: previewedOccasion(),
     background: view.background === 'image' && !view.image ? 'light' : view.background,
     image: view.image,
     language,
@@ -108,7 +111,7 @@ function languageSwitch(): Control {
   });
 }
 
-/** One leaf of a tear-off calendar per occasion, with the date it falls on next. */
+/** One leaf of a tear-off calendar per occasion: the next date of a holiday, the months of a season. */
 function calendarLeaves(): Control {
   const leaves = OCCASIONS.map((occasion) => {
     const weekday = h('span', { class: 'weekday' });
@@ -121,28 +124,41 @@ function calendarLeaves(): Control {
       weekday,
       day,
       month,
-      h('strong', {}, occasionName(occasion.id), state),
+      h('strong', {}, occasion.kind === 'season' ? t(`leaf.${occasion.id}` as TextKey) : occasionName(occasion.id), state),
     );
     const update = () => {
       const settings = settingsOf(occasion.id);
       const period = nextPeriod(occasion, settings, now);
       const main = period && occasion.date(period.year);
       const date = main ? new Date(`${main}T12:00:00`) : null;
+      button.setAttribute('aria-pressed', String(view.occasion === occasion.id));
+      const off = config.mode === 'off' || (config.mode === 'auto' && !settings.enabled);
+      button.classList.toggle('off', off);
+      state.textContent = !off ? '' : occasion.kind === 'season' ? ` ${t('occasion.off')}` : ` (${t('occasion.off')})`;
+      if (occasion.lastDate && main) {
+        const monthOf = (isoDate: string) => Number(isoDate.slice(5, 7));
+        weekday.textContent = t('leaf.months');
+        day.textContent = `${monthOf(main)}–${monthOf(occasion.lastDate(Number(main.slice(0, 4))))}`;
+        return;
+      }
       const locale = language === 'vi' ? 'vi-VN' : 'en-GB';
       weekday.textContent = date?.toLocaleDateString(locale, { weekday: 'long' }) ?? '';
       day.textContent = date ? String(date.getDate()) : '?';
       month.textContent = date ? t('leaf.month', { month: monthName(date, locale), year: String(date.getFullYear()) }) : '';
       // Printed calendars use red for Sundays and green for the other days.
       button.classList.toggle('sunday', date?.getDay() === 0);
-      button.setAttribute('aria-pressed', String(view.occasion === occasion.id));
-      const off = config.mode === 'off' || (config.mode === 'auto' && !settings.enabled);
-      button.classList.toggle('off', off);
-      state.textContent = off ? ` (${t('occasion.off')})` : '';
     };
-    return { button, update };
+    return { kind: occasion.kind, button, update };
   });
+  const row = (kind: 'holiday' | 'season', label: string) =>
+    h(
+      'section',
+      {},
+      h('h2', {}, label),
+      h('div', { class: `leaves ${kind}`, role: 'group', 'aria-label': label }, ...leaves.filter((leaf) => leaf.kind === kind).map(({ button }) => button)),
+    );
   return {
-    element: h('div', { class: 'leaves', role: 'group', 'aria-label': t('occasions') }, ...leaves.map(({ button }) => button)),
+    element: h('div', { class: 'calendar' }, row('holiday', t('holidays')), row('season', t('seasons'))),
     refresh: () => leaves.forEach(({ update }) => update()),
   };
 }
@@ -195,7 +211,7 @@ function whenGroup(): Control {
     ),
     ...(['daysBefore', 'daysAfter'] as const).map((key) =>
       shownWhen(
-        days(t(key), DAY_LIMITS, () => settingsOf(view.occasion)[key], (value) =>
+        days(t(key), () => (key === 'daysAfter' ? daysAfterLimits(selected()) : DAY_LIMITS), () => settingsOf(view.occasion)[key], (value) =>
           change((draft) => (draft.occasions[view.occasion]![key] = value)),
         ),
         () => isAuto() && settingsOf(view.occasion).enabled,
@@ -205,8 +221,7 @@ function whenGroup(): Control {
       {
         element: period,
         refresh: () => {
-          const occasion = OCCASIONS.find(({ id }) => id === view.occasion)!;
-          const next = nextPeriod(occasion, settingsOf(view.occasion), now);
+          const next = nextPeriod(selected(), settingsOf(view.occasion), now);
           period.textContent = next
             ? t('period', { start: formatDate(next.start, language), end: formatDate(next.end, language) })
             : t('period.none');
@@ -333,11 +348,11 @@ function visitorGroup(): Control {
 
 function notices(): string[] {
   if (config.mode === 'off') return [t('notice.off')];
-  const shown = visibleOccasion();
-  if (!shown) return [t('notice.disabled', { occasion: occasionName(view.occasion) })];
+  const shown = previewedOccasion()!;
   const style = styleFor(config, shown);
   const hasFrame = style.frame && style.frameSides.length > 0;
   const list: string[] = [];
+  if (config.mode === 'auto' && !settingsOf(shown).enabled) list.push(t('notice.disabled', { occasion: occasionName(shown) }));
   if (config.mode === 'fixed') list.push(t('notice.fixed', { occasion: occasionName(shown) }));
   if (!style.motion && !hasFrame) list.push(t('notice.empty'));
   else if (view.device === 'phone' && !style.showOnMobile) list.push(t('notice.mobile'));

@@ -34,6 +34,26 @@
       "enabled": true,
       "daysBefore": 24,
       "daysAfter": 1
+    },
+    "spring": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 91
+    },
+    "summer": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 91
+    },
+    "autumn": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 90
+    },
+    "winter": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 90
     }
   }
 }

@@ -1,6 +1,6 @@
 # Seasonal site effects
 
-Decorative layer for websites on Vietnamese occasions: Tet, Mid-Autumn and Christmas. No dependencies, no tracking, never blocks clicks.
+Decorative layer for websites: Tet, Mid-Autumn, Christmas and the four seasons. No dependencies, no tracking, never blocks clicks.
 
 ```html
 <script type="module" src="/decor/auto.js"></script>

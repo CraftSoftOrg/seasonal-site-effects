@@ -14,7 +14,9 @@
 <script type="module" src="/decor/auto.js"></script>
 ```
 
-Mở `https://website-cua-ban/?decor-preview=tet` để xem ngay mà không cần chờ đến Tết. Hai giá trị khác: `midAutumn`, `christmas`.
+Mở `https://website-cua-ban/?decor-preview=tet` để xem ngay mà không cần chờ đến Tết. Giá trị khác: `midAutumn`, `christmas`, `spring`, `summer`, `autumn`, `winter`.
+
+Bốn mùa tắt sẵn. Muốn hiện thì bật ở trang setting; gặp ngày lễ thì mùa nhường cho lễ.
 
 ### Cách 2: dự án dùng npm (React, Vue, Next.js…)
 
@@ -47,7 +49,7 @@ Mọi thông báo ở console của trình duyệt bắt đầu bằng `[seasona
 
 | Hiện tượng | Nguyên nhân và cách xử lý |
 |---|---|
-| Không thấy gì, console không báo lỗi | Hôm nay không nằm trong dịp nào. Thử thêm `?decor-preview=tet` vào địa chỉ. |
+| Không thấy gì, console không báo lỗi | Hôm nay không nằm trong dịp nào đang bật (bốn mùa tắt sẵn). Thử thêm `?decor-preview=tet` vào địa chỉ. |
 | Vẫn không thấy gì khi xem thử | Mở mục Network xem `auto.js` có tải được không. Trang mở bằng `file://` không chạy được, cần máy chủ web. |
 | `could not read /decor.config.json` | Sai chỗ đặt file, hoặc nội dung chép thiếu. Trang trí vẫn chạy bằng giá trị mặc định. |
 | `problems in /decor.config.json` | Có mục sai. Console ghi rõ tên từng mục và giá trị được dùng thay. |

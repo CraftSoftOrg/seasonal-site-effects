@@ -42,6 +42,15 @@ main { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 384px
 .leaf[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 3px; }
 .leaf[aria-pressed='true']:focus-visible { outline-color: #2f6fe0; }
 
+.calendar { display: grid; gap: 22px; }
+.calendar h2 { margin-bottom: 12px; }
+.leaves.season { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.season .leaf { align-content: start; padding: 16px 2px 8px; }
+.season .leaf .day { font-size: 27px; line-height: 1.2; letter-spacing: -0.02em; }
+.season .leaf .month { display: none; }
+.season .leaf strong { margin-top: 5px; padding-top: 5px; font-size: 14px; }
+.season .leaf .state { display: block; font-size: 13px; white-space: nowrap; }
+
 /* Controls */
 .panel { display: grid; gap: 34px; }
 .group { display: grid; gap: 18px; }
@@ -104,7 +113,7 @@ dialog label { display: block; font-weight: 600; }
   h1 { font-size: 25px; }
   main { display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
   .panel, .preview { display: contents; }
-  .leaves { order: -3; }
+  .calendar { order: -3; }
   .toolbar { order: -2; margin: 0; }
   .image { order: -2; margin: 0; }
   .stage { --window-share: 0.32; order: -1; position: sticky; top: 0; z-index: 1; margin: 0 -16px; padding: 10px 16px; background: var(--page); }

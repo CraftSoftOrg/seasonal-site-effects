@@ -40,6 +40,9 @@ export const TOGGLE_FIELDS = {
 
 export const MODES = ['auto', 'fixed', 'off'] as const;
 export const DAY_LIMITS = { min: 0, max: 45 } as const;
+const SEASON_DAYS_AFTER = { min: 0, max: 91 } as const;
+export const daysAfterLimits = ({ kind }: Occasion): { min: number; max: number } =>
+  kind === 'season' ? SEASON_DAYS_AFTER : DAY_LIMITS;
 
 export type Style = Values<typeof STYLE_FIELDS>;
 export type VisitorToggle = Values<typeof TOGGLE_FIELDS>;
@@ -189,9 +192,9 @@ export function readConfig(
   const settings = occasions.map((occasion) => {
     const path = `occasions.${occasion.id}`;
     const fields: Record<string, Field> = {
-      enabled: { type: 'boolean', default: true },
+      enabled: { type: 'boolean', default: occasion.kind === 'holiday' },
       daysBefore: { type: 'integer', ...DAY_LIMITS, default: occasion.daysBefore },
-      daysAfter: { type: 'integer', ...DAY_LIMITS, default: occasion.daysAfter },
+      daysAfter: { type: 'integer', ...daysAfterLimits(occasion), default: occasion.daysAfter },
     };
     const own = isObject(rawOccasions) && Object.hasOwn(rawOccasions, occasion.id) ? rawOccasions[occasion.id] : undefined;
     const { style, ...rest } = isObject(own) ? own : {};

@@ -10,5 +10,9 @@ Mọi hình nằm ở `packages/core/src/occasions/*/*.svg` và do `scripts/draw
 | Tết | Cánh mai, cánh đào, hoa mai | Cành mai, cành đào, cánh hoa rụng |
 | Trung thu | Sao, đốm sáng | Đèn ông sao, lồng đèn, mây |
 | Noel | Bông tuyết, hạt tuyết | Dây thông có đèn, đồi tuyết |
+| Xuân | Cánh và hoa anh đào | Anh đào rủ, đồng cỏ có hoa |
+| Hạ | Đốm nắng, hoa sứ | Mặt trời, lá cọ, sóng biển |
+| Thu | Lá phong ba màu | Dây lá phong, thảm lá |
+| Đông | Tinh thể tuyết, hạt tuyết | Băng rủ, chuỗi bông tuyết, rừng thông phủ tuyết |
 
 Dung lượng đã nén mỗi dịp do `pnpm check:package` đo, giới hạn 100 kB.

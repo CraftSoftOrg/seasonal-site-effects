@@ -79,7 +79,7 @@ export function slider(
 
 export function days(
   label: string,
-  { min, max }: { min: number; max: number },
+  limits: () => { min: number; max: number },
   read: () => number,
   write: (value: number) => void,
 ): Control {
@@ -87,14 +87,13 @@ export function days(
   const input = h('input', {
     type: 'number',
     id,
-    min,
-    max,
     inputmode: 'numeric',
     // An empty or partly typed number is left alone until the field is left.
     oninput: () => {
       if (input.value !== '' && input.validity.valid) write(Number(input.value));
     },
     onchange: () => {
+      const { min, max } = limits();
       const value = Math.round(Number(input.value));
       write(input.value === '' ? read() : Math.min(max, Math.max(min, value)));
       input.value = String(read());
@@ -103,6 +102,8 @@ export function days(
   return {
     element: h('div', { class: 'field days' }, h('label', { for: id }, label), input),
     refresh: () => {
+      input.min = String(limits().min);
+      input.max = String(limits().max);
       if (document.activeElement !== input) input.value = String(read());
     },
   };

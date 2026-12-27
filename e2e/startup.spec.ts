@@ -193,3 +193,14 @@ test('NFR-006 and NFR-009: a visit only talks to the website itself', async ({ p
   expect([...origins]).toEqual([new URL(SITE).origin]);
   expect(await page.evaluate(() => Object.entries(localStorage))).toEqual([['seasonal-site-effects:off', '1']]);
 });
+
+test('FR-045 and FR-046: a season shows only when turned on, and gives way to a holiday', async ({ page }) => {
+  await visit(page, { date: '2027-05-10' });
+  await expectNothing(page);
+  const occasions = Object.fromEntries(['spring', 'summer', 'autumn', 'winter'].map((id) => [id, { enabled: true }]));
+  for (const [date, id] of [['2027-05-10', 'spring'], ['2027-09-15', 'midAutumn'], ['2027-09-16', 'autumn'], ['2028-02-29', 'winter']] as const) {
+    await page.unrouteAll();
+    await visit(page, { date, config: { version: 1, occasions } });
+    await expect(decor(page).host).toHaveAttribute('data-seasonal-decor', id);
+  }
+});
