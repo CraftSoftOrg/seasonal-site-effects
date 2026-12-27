@@ -1,0 +1,15 @@
+{
+  "device": "Tên máy và RAM",
+  "measure": "Đo (khoảng 95 giây)",
+  "toggle": "Bật hoặc tắt hiệu ứng",
+  "download": "Tải file kết quả",
+  "running": "Đang đo lượt {n}/3. Đừng chạm vào màn hình.",
+  "done": "Đo xong. Tải file, hoặc chép nội dung trong ô.",
+  "interrupted": "Trang bị ẩn khi đang đo nên kết quả không dùng được. Hãy đo lại.",
+  "title": "Bánh Trung thu nhà làm",
+  "lead": "Trang mẫu để xem hiệu ứng. Nội dung không có thật.",
+  "button": "Đặt bánh",
+  "clicked": "Đã bấm",
+  "sections": ["Nhân đậu xanh", "Nhân thập cẩm", "Nhân khoai môn", "Hộp quà", "Giao hàng", "Bảo quản", "Hỏi đáp", "Liên hệ"],
+  "body": "Bánh được làm trong ngày, vỏ mềm, vị ngọt vừa. Mỗi hộp có bốn chiếc, gói bằng giấy, kèm một ấm trà nhỏ. Đặt trước hai ngày để có bánh mới. Có thể ghi lời chúc trên thiệp và chọn ngày nhận."
+}
