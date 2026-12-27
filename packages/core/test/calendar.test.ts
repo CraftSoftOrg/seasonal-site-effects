@@ -80,3 +80,16 @@ describe('nextPeriod', () => {
     expect(nextPeriod(tet!, config.occasions.tet!, on('2046-06-01'))).toBeNull();
   });
 });
+
+describe('the end of the date table', () => {
+  const messagesOn = (date: string): string[] => {
+    const messages: string[] = [];
+    findOccasion(defaultConfig(), new Date(`${date}T12:00:00`), undefined, (message) => messages.push(message));
+    return messages;
+  };
+  it('asks for an upgrade only once the table has ended', () => {
+    expect(messagesOn('2026-12-20')).toEqual([]);
+    expect(messagesOn('2046-12-20')).toEqual([]);
+    expect(messagesOn('2047-01-20')).toHaveLength(2);
+  });
+});

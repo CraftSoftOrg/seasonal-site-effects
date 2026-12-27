@@ -373,3 +373,10 @@ test('NFR-012: the button works with the keyboard and is large enough', async ({
   await page.keyboard.press('Space');
   await expect(canvas).toHaveCount(1);
 });
+
+test('the decoration is left out when the page is printed', async ({ page }) => {
+  await visit(page);
+  await expect(decor(page).canvas).toHaveCount(1);
+  await page.emulateMedia({ media: 'print' });
+  await expect(decor(page).host).toHaveCSS('display', 'none');
+});

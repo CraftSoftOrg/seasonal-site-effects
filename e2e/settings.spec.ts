@@ -148,6 +148,8 @@ test('FR-030: old settings open again, wrong ones are explained and change nothi
   await expect(page.getByRole('group', { name: vi.size }).getByRole('radio', { name: 'Nhỏ' })).toBeChecked();
   await page.getByRole('button', { name: /Tết/ }).click();
   await expect(page.getByLabel(vi.daysBefore!)).toHaveValue('3');
+  await page.getByRole('button', { name: vi.undo }).click();
+  expect(await text(page)).toBe(before);
 });
 
 test('FR-031, FR-032 and FR-034: draft and language are remembered, defaults come back', async ({ page }) => {
@@ -166,7 +168,7 @@ test('FR-031, FR-032 and FR-034: draft and language are remembered, defaults com
   await expect(page.getByLabel(en.opacity!)).toHaveValue('45');
 });
 
-test('FR-034: undo restores the chosen occasion and never discards a newer change', async ({ page }) => {
+test('FR-032: undo restores the chosen occasion and never discards a newer change', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: /Trung thu/ }).click();
   await pick(page, vi.mode!, vi['mode.fixed']!);
