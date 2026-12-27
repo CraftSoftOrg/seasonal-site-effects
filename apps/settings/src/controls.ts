@@ -123,6 +123,8 @@ export function field(
   { hint, ...properties }: { hint: string; maxlength?: number; placeholder?: string; min?: string; max?: string },
 ): Control {
   const id = newId();
+  // Text can be too long only when old settings are opened, as emoji count double here. It must stay editable.
+  const usable = () => type === 'text' || input.validity.valid;
   const input = h('input', {
     type,
     id,
@@ -131,12 +133,12 @@ export function field(
     'aria-describedby': `${id}-hint`,
     oninput: () => {
       // While a date is typed it can be incomplete, or in the year 2 on the way to 2027.
-      if (input.validity.valid) write(input.value);
+      if (usable()) write(input.value);
     },
     onblur: () => {
       const value = input.value.trim();
       // Leaving an untouched field is not a change.
-      if (input.validity.valid && value !== read()) write(value);
+      if (usable() && value !== read()) write(value);
       input.value = read();
     },
   });

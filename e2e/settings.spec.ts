@@ -280,6 +280,18 @@ test('FR-051: undo is still there after looking into the message, and a year can
   await expect(page.getByText(vi['notice.empty']!)).toHaveCount(0);
 });
 
+test('FR-051: a long message with emoji from old settings can still be edited', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: vi.paste, exact: true }).click();
+  await page.getByRole('textbox', { name: vi['paste.field']! }).fill(JSON.stringify({ version: 1, occasions: { tet: { notice: { text: '🎉'.repeat(100) } } } }));
+  await page.getByRole('button', { name: vi['paste.apply'], exact: true }).click();
+  await page.getByLabel(vi['message.text']!, { exact: true }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Backspace');
+  await page.getByLabel(vi['message.text']!, { exact: true }).blur();
+  expect([...(await settings(page)).occasions.tet.notice.text]).toHaveLength(99);
+});
+
 test('FR-053: the opening frame can be tried by scrolling the preview', async ({ page }) => {
   await open(page);
   await page.getByRole('switch', { name: vi.bloom }).click();

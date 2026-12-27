@@ -82,3 +82,16 @@ test('FR-052: another address in the same page starts again, even when it scroll
   await scrollShare(page, 0);
   await expect(layer(page)).toHaveAttribute('data-bloom', '0', { timeout: 3000 });
 });
+
+test('FR-052: turning the decoration off and on keeps the frame open', async ({ page }) => {
+  await visit(page, { path: '?decor-preview=tet', config: config() });
+  await expect(layer(page)).toHaveAttribute('data-bloom', '0');
+  await scrollShare(page, 1);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '8');
+  await scrollShare(page, 0);
+  await decor(page).button.click();
+  await expect(decor(page).pieces()).toHaveCount(0);
+  await decor(page).button.click();
+  await expect(decor(page).pieces('top')).toHaveCount(2);
+  await expect(layer(page)).toHaveAttribute('data-bloom', '8');
+});

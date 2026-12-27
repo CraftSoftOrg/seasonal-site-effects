@@ -219,8 +219,8 @@ export class Decoration {
       field.canvas.remove();
     }
 
-    const blooms = shown && wantsFrame && style.bloom && !this.calm.matches;
-    if (blooms) this.reading ??= new ReadingProgress(this.openFurther);
+    // Kept while the decoration is off, so what was open is still open when it comes back.
+    if (style.bloom) this.reading ??= new ReadingProgress(this.openFurther);
     else if (this.reading) {
       this.reading.stop();
       this.reading = null;
@@ -239,12 +239,14 @@ export class Decoration {
   };
 
   private showPieces(fade: boolean): void {
-    const step = this.reading?.step ?? BLOOM_STEPS;
+    const step = this.calm.matches ? BLOOM_STEPS : (this.reading?.step ?? BLOOM_STEPS);
     this.layer.dataset.bloom = String(step);
     for (const { piece, element } of this.pieces) void showPicture(element, bloomPicture(piece.svg, step), fade);
   }
 
-  private readonly openFurther = () => this.showPieces(true);
+  private readonly openFurther = () => {
+    if (!this.calm.matches) this.showPieces(true);
+  };
 
   private async loadParticles(): Promise<void> {
     this.particles = 'loading';
