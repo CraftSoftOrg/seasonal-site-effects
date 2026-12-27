@@ -74,6 +74,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -98,6 +101,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -122,6 +128,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -146,6 +155,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -170,6 +182,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -194,6 +209,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         },
@@ -218,6 +236,9 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "notice": {
+              "$ref": "#/$defs/notice"
             }
           }
         }
@@ -309,9 +330,43 @@
             "top"
           ]
         },
+        "bloom": {
+          "type": "boolean",
+          "default": false
+        },
         "showOnMobile": {
           "type": "boolean",
           "default": true
+        }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 120,
+          "default": ""
+        },
+        "until": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "default": ""
+        },
+        "countdown": {
+          "enum": [
+            "none",
+            "mainDay",
+            "until"
+          ],
+          "default": "none"
+        },
+        "position": {
+          "enum": [
+            "bottom",
+            "top"
+          ],
+          "default": "bottom"
         }
       }
     }

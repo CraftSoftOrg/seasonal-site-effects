@@ -1,9 +1,11 @@
 import {
+  NOTICE_FIELDS,
   OCCASIONS,
   defaultConfig,
   readConfig,
   styleFor,
   type ConfigIssue,
+  type Notice,
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
@@ -11,7 +13,10 @@ import { isLanguage, type Language } from './i18n.js';
 
 const DRAFT_KEY = 'seasonal-site-effects:draft';
 
-/** The text for decor.config.json. It lists every value, so opening it again gives the same settings. */
+const isDefault = (notice: Notice): boolean =>
+  Object.entries(NOTICE_FIELDS).every(([key, field]) => notice[key as keyof Notice] === field.default);
+
+/** The text for decor.config.json. It lists every value except empty notices, so opening it again gives the same settings. */
 export function toText(config: SiteConfig): string {
   const { mode, fixedOccasion, occasions, ...rest } = config;
   const ordered = {
@@ -21,9 +26,13 @@ export function toText(config: SiteConfig): string {
     style: rest.style,
     visitorToggle: rest.visitorToggle,
     occasions: Object.fromEntries(
-      Object.entries(occasions).map(([id, { style, ...settings }]) => [
+      Object.entries(occasions).map(([id, { style, notice, ...settings }]) => [
         id,
-        Object.keys(style).length ? { ...settings, style } : settings,
+        {
+          ...settings,
+          ...(Object.keys(style).length ? { style } : {}),
+          ...(isDefault(notice) ? {} : { notice }),
+        },
       ]),
     ),
   };

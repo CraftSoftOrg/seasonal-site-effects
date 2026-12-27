@@ -1,5 +1,7 @@
+import { BLOOM_STEPS, ReadingProgress, bloomPicture } from './bloom.js';
 import type { Style, VisitorToggle } from './config.js';
 import type { FramePiece, Occasion } from './occasions/index.js';
+import { NoticeBar, type NoticeSettings } from './notice.js';
 import { ParticleField, loadSprites, svgUrl } from './particles.js';
 import { NARROW_WIDTH } from './placement.js';
 import { createToggleButton } from './toggle-button.js';
@@ -17,19 +19,38 @@ const CSS = `
 :host([hidden]) { display: none !important; }
 .layer, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer { overflow: hidden; }
-.piece { position: absolute; background-repeat: no-repeat; background-size: 100% 100%; }
-button {
-  position: absolute; box-sizing: border-box; width: 36px; height: 36px; margin: 0; padding: 7px;
-  pointer-events: auto; cursor: pointer; border: 1px solid #0003; border-radius: 50%;
+.piece { position: absolute; }
+.piece div { position: absolute; inset: 0; background-size: var(--size); background-repeat: var(--repeat); }
+button { box-sizing: border-box; margin: 0; pointer-events: auto; cursor: pointer; }
+.toggle {
+  position: absolute; width: 36px; height: 36px; padding: 7px; border: 1px solid #0003; border-radius: 50%;
   background: #fffd; color: #333; opacity: .75;
 }
-button:hover, button:focus-visible { opacity: 1; }
+.toggle:hover, .toggle:focus-visible { opacity: 1; }
 button:focus-visible { outline: 3px solid #1a5fd0; outline-offset: 2px; }
-button svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.toggle svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-corner^=top] { top: 12px; }
 [data-corner^=bottom] { bottom: 12px; }
 [data-corner$=left] { left: 12px; }
 [data-corner$=right] { right: 12px; }
+/* The sides stay free for the button in the corner. */
+.notice {
+  position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: min(620px, calc(100% - 112px)); padding: 6px 6px 6px 16px;
+  pointer-events: auto; border-radius: 12px; color: #fff; background: var(--color); box-shadow: 0 0 0 1px #fff9, 0 4px 16px #0004;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+.notice[hidden] { display: none; }
+.notice[data-position=top] { top: 12px; }
+.notice[data-position=bottom] { bottom: 12px; }
+.notice p { margin: 0; overflow-wrap: anywhere; }
+.notice b { margin-left: 8px; white-space: nowrap; }
+.notice button {
+  flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  font: 22px/1 system-ui, sans-serif; color: inherit; background: none;
+}
+.notice button:hover { background: #fff3; }
+.notice button:focus-visible { outline-color: #fff; outline-offset: -3px; }
 @media print { :host { display: none !important; } }
 `;
 
@@ -41,33 +62,58 @@ export interface DecorationOptions {
   /** The visitor turned it off before. */
   off?: boolean;
   onToggle?: (off: boolean) => void;
+  notice?: NoticeSettings;
+  /** The visitor closed this notice before. */
+  noticeClosed?: boolean;
+  onNoticeClose?: () => void;
   warn?: (message: string) => void;
 }
 
 type Loaded<T> = 'idle' | 'loading' | 'failed' | { art: T };
 const ready = <T>(state: Loaded<T>): T | null => (typeof state === 'object' ? state.art : null);
 
-function frameElement({ side, svg, width, height, align }: FramePiece, scale: number): HTMLElement {
+function frameElement({ side, width, height, align }: FramePiece, scale: number): HTMLElement {
   const element = document.createElement('div');
   element.className = 'piece';
   const { style } = element;
   const horizontal = side === 'top' || side === 'bottom';
   const [w, h] = [`${width * scale}px`, `${height * scale}px`];
-  style.backgroundImage = `url("${svgUrl(svg)}")`;
   style[side] = '0';
   if (align === 'repeat') {
     style[horizontal ? 'left' : 'top'] = '0';
     style[horizontal ? 'right' : 'bottom'] = '0';
     style[horizontal ? 'height' : 'width'] = horizontal ? h : w;
-    style.backgroundRepeat = horizontal ? 'round no-repeat' : 'no-repeat round';
-    style.backgroundSize = `${w} ${h}`;
+    style.setProperty('--repeat', horizontal ? 'round no-repeat' : 'no-repeat round');
+    style.setProperty('--size', `${w} ${h}`);
   } else {
     style[horizontal ? (align === 'start' ? 'left' : 'right') : align === 'start' ? 'top' : 'bottom'] = '0';
     style.width = w;
     style.height = h;
+    style.setProperty('--repeat', 'no-repeat');
+    style.setProperty('--size', '100% 100%');
   }
   element.dataset.side = side;
   return element;
+}
+
+const BLOOM_MS = 700;
+
+/** Puts a picture in a frame piece. With `fade` it appears slowly on top of the one before, which then goes away. */
+async function showPicture(element: HTMLElement, svg: string, fade: boolean): Promise<void> {
+  const url = svgUrl(svg);
+  const picture = document.createElement('div');
+  picture.style.backgroundImage = `url("${url}")`;
+  if (!fade) return element.replaceChildren(picture);
+  // Hidden until it is decoded, so nothing flickers.
+  picture.style.opacity = '0';
+  element.append(picture);
+  const image = new Image();
+  image.src = url;
+  await image.decode().catch(() => {});
+  const { finished } = picture.animate({ opacity: [0, 1] }, { duration: BLOOM_MS, easing: 'ease-out' });
+  picture.style.opacity = '';
+  await finished.catch(() => {});
+  while (picture.isConnected && picture.previousSibling) picture.previousSibling.remove();
 }
 
 /** Everything drawn on top of a page for one occasion: particles, frame and the visitor's button. */
@@ -83,6 +129,10 @@ export class Decoration {
   private off: boolean;
   private particles: Loaded<ParticleField> = 'idle';
   private frame: Loaded<FramePiece[]> = 'idle';
+  private readonly notice: NoticeBar;
+  private reading: ReadingProgress | null = null;
+  /** The pieces on the page now, for opening them further. */
+  private pieces: { piece: FramePiece; element: HTMLElement }[] = [];
 
   constructor(private readonly options: DecorationOptions) {
     this.occasion = options.occasion;
@@ -99,7 +149,15 @@ export class Decoration {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(CSS);
     root.adoptedStyleSheets = [sheet];
-    root.append(this.layer, this.button.element);
+    this.notice = new NoticeBar(
+      this.occasion.color,
+      options.noticeClosed ?? false,
+      () => options.onNoticeClose?.(),
+      () => this.render(),
+    );
+    if (options.notice) this.notice.update(options.notice);
+    else this.notice.element.hidden = true;
+    root.append(this.layer, this.notice.element, this.button.element);
 
     this.narrow.addEventListener('change', this.render);
     this.calm.addEventListener('change', this.render);
@@ -107,14 +165,17 @@ export class Decoration {
     document.body.append(this.host);
   }
 
-  update(style: Style, toggle: VisitorToggle): void {
+  update(style: Style, toggle: VisitorToggle, notice?: NoticeSettings): void {
     this.style = style;
     this.toggle = toggle;
+    if (notice) this.notice.update(notice);
     this.render();
   }
 
   destroy(): void {
     ready(this.particles)?.stop();
+    this.reading?.stop();
+    this.notice.stop();
     this.narrow.removeEventListener('change', this.render);
     this.calm.removeEventListener('change', this.render);
     this.host.remove();
@@ -133,9 +194,11 @@ export class Decoration {
     const available = (wantsMotion || wantsFrame) && (style.showOnMobile || !this.narrow.matches);
     const shown = available && !this.off;
 
-    this.host.hidden = !available;
-    this.button.element.hidden = !this.toggle.visible;
-    this.button.element.style.display = this.toggle.visible ? '' : 'none';
+    // A notice stays when there is no decoration, and then there is nothing to turn off.
+    const hasButton = available && this.toggle.visible;
+    this.host.hidden = !available && !this.notice.visible;
+    this.button.element.hidden = !hasButton;
+    this.button.element.style.display = hasButton ? '' : 'none';
     this.button.update(this.off, this.toggle.corner);
     this.layer.style.opacity = String(style.opacity / 100);
 
@@ -153,13 +216,32 @@ export class Decoration {
       field.canvas.remove();
     }
 
-    for (const piece of this.layer.querySelectorAll('.piece')) piece.remove();
+    const blooms = shown && wantsFrame && style.bloom && !this.calm.matches;
+    if (blooms) this.reading ??= new ReadingProgress(this.openFurther);
+    else if (this.reading) {
+      this.reading.stop();
+      this.reading = null;
+    }
+
+    for (const { element } of this.pieces) element.remove();
+    this.pieces = [];
     if (shown && wantsFrame) {
       const scale = this.narrow.matches ? NARROW_FRAME_SCALE : 1;
-      const pieces = (ready(this.frame) ?? []).filter(({ side }) => style.frameSides.includes(side));
-      this.layer.append(...pieces.map((piece) => frameElement(piece, scale)));
+      this.pieces = (ready(this.frame) ?? [])
+        .filter(({ side }) => style.frameSides.includes(side))
+        .map((piece) => ({ piece, element: frameElement(piece, scale) }));
+      this.showPieces(false);
+      this.layer.append(...this.pieces.map(({ element }) => element));
     }
   };
+
+  private showPieces(fade: boolean): void {
+    const step = this.reading?.step ?? BLOOM_STEPS;
+    this.layer.dataset.bloom = String(step);
+    for (const { piece, element } of this.pieces) void showPicture(element, bloomPicture(piece.svg, step), fade);
+  }
+
+  private readonly openFurther = () => this.showPieces(true);
 
   private async loadParticles(): Promise<void> {
     this.particles = 'loading';

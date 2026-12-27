@@ -19,6 +19,7 @@ const season = (month: number, daysAfter: number) => ({
 export const OCCASIONS: readonly Occasion[] = [
   {
     id: 'tet',
+    color: '#b3202a',
     kind: 'holiday',
     date: (year) => getHolidayDate('tet', year),
     daysBefore: 14,
@@ -28,6 +29,7 @@ export const OCCASIONS: readonly Occasion[] = [
   },
   {
     id: 'midAutumn',
+    color: '#8f4a0b',
     kind: 'holiday',
     date: (year) => getHolidayDate('midAutumn', year),
     daysBefore: 10,
@@ -37,6 +39,7 @@ export const OCCASIONS: readonly Occasion[] = [
   },
   {
     id: 'christmas',
+    color: '#1f5c3a',
     kind: 'holiday',
     date: (year) => `${year}-12-25`,
     daysBefore: 24,
@@ -46,24 +49,28 @@ export const OCCASIONS: readonly Occasion[] = [
   },
   {
     id: 'spring',
+    color: '#a03a5f',
     ...season(2, 91),
     loadParticles: () => import('./spring/particles.js'),
     loadFrame: () => import('./spring/frame.js'),
   },
   {
     id: 'summer',
+    color: '#0f6480',
     ...season(5, 91),
     loadParticles: () => import('./summer/particles.js'),
     loadFrame: () => import('./summer/frame.js'),
   },
   {
     id: 'autumn',
+    color: '#9a3f14',
     ...season(8, 90),
     loadParticles: () => import('./autumn/particles.js'),
     loadFrame: () => import('./autumn/frame.js'),
   },
   {
     id: 'winter',
+    color: '#2f5a80',
     ...season(11, 90),
     loadParticles: () => import('./winter/particles.js'),
     loadFrame: () => import('./winter/frame.js'),

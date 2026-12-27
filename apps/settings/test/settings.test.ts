@@ -31,12 +31,17 @@ describe('copied text', () => {
       mode: 'off',
       style: { opacity: 35, area: 'edge', frameSides: ['left', 'bottom'], motion: false },
       visitorToggle: { visible: false, corner: 'top-left' },
-      occasions: { tet: { daysBefore: 3, style: { density: 'high' } }, christmas: { enabled: false } },
+      occasions: { tet: { daysBefore: 3, style: { density: 'high' } }, christmas: { enabled: false, notice: { text: 'Sale <b>50%</b>', until: '2027-12-24', countdown: 'until', position: 'top' } } },
     }),
   };
   it.each(Object.entries(samples))('opens again with the same settings: %s', (_name, sample) => {
     expect(openText(toText(sample))).toEqual({ config: sample });
   });
+});
+
+it('leaves empty notices out of the copied text', () => {
+  expect(toText(defaultConfig())).not.toContain('notice');
+  expect(toText(config({ occasions: { tet: { notice: { text: 'Hi' } } } })).match(/"notice"/g)).toHaveLength(1);
 });
 
 describe('openText', () => {

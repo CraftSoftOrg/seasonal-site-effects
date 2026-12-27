@@ -1,4 +1,38 @@
 {
-  "vi": { "turnOff": "Tắt hiệu ứng trang trí", "turnOn": "Bật hiệu ứng trang trí" },
-  "en": { "turnOff": "Turn off decorations", "turnOn": "Turn on decorations" }
+  "vi": {
+    "turnOff": "Tắt hiệu ứng trang trí",
+    "turnOn": "Bật hiệu ứng trang trí",
+    "notice": "Thông báo",
+    "closeNotice": "Đóng thông báo",
+    "day": [
+      "Còn {n} ngày",
+      "Còn {n} ngày"
+    ],
+    "hour": [
+      "Còn {n} giờ",
+      "Còn {n} giờ"
+    ],
+    "minute": [
+      "Còn {n} phút",
+      "Còn {n} phút"
+    ]
+  },
+  "en": {
+    "turnOff": "Turn off decorations",
+    "turnOn": "Turn on decorations",
+    "notice": "Notice",
+    "closeNotice": "Close notice",
+    "day": [
+      "{n} day left",
+      "{n} days left"
+    ],
+    "hour": [
+      "{n} hour left",
+      "{n} hours left"
+    ],
+    "minute": [
+      "{n} minute left",
+      "{n} minutes left"
+    ]
+  }
 }

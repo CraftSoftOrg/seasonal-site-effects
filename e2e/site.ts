@@ -10,7 +10,8 @@ export const decor = (page: Page) => {
     host,
     canvas: host.locator('canvas'),
     pieces: (side?: string): Locator => host.locator(side ? `.piece[data-side=${side}]` : '.piece'),
-    button: host.locator('button'),
+    button: host.locator('button.toggle'),
+    notice: host.locator('.notice'),
   };
 };
 

@@ -5,17 +5,20 @@ import {
   DAY_LIMITS,
   daysAfterLimits,
   MODES,
+  NOTICE_FIELDS,
   OCCASIONS,
   STYLE_FIELDS,
   TOGGLE_FIELDS,
   defaultConfig,
+  nextMainDay,
   nextPeriod,
   styleFor,
   type ConfigIssue,
+  type Notice,
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
-import { choice, days, several, slider, toggle, type Control } from './controls.js';
+import { choice, days, field as input, several, slider, toggle, type Control } from './controls.js';
 import { h } from './dom.js';
 import { LANGUAGES, formatDate, translator, type Language, type TextKey, type Translate } from './i18n.js';
 import type { Background, PreviewMessage } from './preview-message.js';
@@ -53,6 +56,8 @@ function soonestOccasion(): string {
   return starts.sort((a, b) => a.start.localeCompare(b.start))[0]!.id;
 }
 
+const localDate = (date: Date): string =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 const monthName = (date: Date, locale: string): string =>
   date.toLocaleDateString(locale, { month: language === 'vi' ? 'numeric' : 'long' });
 const selected = () => OCCASIONS.find(({ id }) => id === view.occasion)!;
@@ -327,8 +332,78 @@ function lookGroup(): Control {
       ),
       () => style().frame,
     ),
+    field('bloom', toggle(() => t('bloom'), () => style().bloom, (value) => set('bloom', value)), () => style().frame && style().frameSides.length > 0),
     onOff('showOnMobile'),
   );
+}
+
+/** The owner's message for the selected occasion. */
+function noticeGroup(): Control {
+  const notice = () => settingsOf(view.occasion).notice;
+  const set = (values: Partial<Notice>) => change((draft) => Object.assign(draft.occasions[view.occasion]!.notice, values));
+  const hasText = () => notice().text !== '';
+  const { text, countdown, position } = NOTICE_FIELDS;
+  const mainDay = h('p', { class: 'note' });
+  const parts = [
+    input('text', t('message.text'), () => notice().text, (value) => set({ text: value.replace(/\s+/g, ' ').trimStart() }), {
+      hint: t('message.hint', { max: String(text.max) }),
+      maxlength: text.max,
+      placeholder: t('message.example'),
+    }),
+    shownWhen(
+      input(
+        'date',
+        t('message.until'),
+        () => notice().until,
+        // Without a last day there is nothing to count down to.
+        (until) => set({ until, ...(until === '' && notice().countdown === 'until' ? { countdown: 'none' } : {}) }),
+        { hint: t('message.until.hint') },
+      ),
+      hasText,
+    ),
+    shownWhen(
+      choice(
+        t('message.countdown'),
+        countdown.values.map((value) => [value, t(`message.countdown.${value}`)]),
+        () => notice().countdown,
+        (value) => set({ countdown: value }),
+        // A season starts on its main day, so by default there is nothing to count down to.
+        (value) =>
+          value === 'none' ||
+          value === notice().countdown ||
+          (value === 'until' ? notice().until !== '' : settingsOf(view.occasion).daysBefore > 0),
+      ),
+      hasText,
+    ),
+    shownWhen(
+      {
+        element: mainDay,
+        refresh: () => {
+          const date = nextMainDay(selected(), settingsOf(view.occasion), now);
+          mainDay.textContent = date ? t('message.mainDay', { date: formatDate(date, language) }) : '';
+        },
+      },
+      () => hasText() && notice().countdown === 'mainDay',
+    ),
+    shownWhen(
+      choice(
+        t('message.position'),
+        position.values.map((value) => [value, t(`message.position.${value}`)]),
+        () => notice().position,
+        (value) => set({ position: value }),
+      ),
+      hasText,
+    ),
+  ];
+  const result = group('', ...parts);
+  const title = result.element.querySelector('h2')!;
+  return {
+    element: result.element,
+    refresh: () => {
+      title.textContent = t('message', { occasion: occasionName(view.occasion) });
+      result.refresh();
+    },
+  };
 }
 
 function visitorGroup(): Control {
@@ -357,6 +432,15 @@ function notices(): string[] {
   if (!style.motion && !hasFrame) list.push(t('notice.empty'));
   else if (view.device === 'phone' && !style.showOnMobile) list.push(t('notice.mobile'));
   else if (style.motion && matchMedia('(prefers-reduced-motion: reduce)').matches) list.push(t('notice.calm'));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (hasFrame && style.bloom && !calm && (view.device === 'desktop' || style.showOnMobile)) list.push(t('notice.scroll'));
+  const { text, until } = settingsOf(shown).notice;
+  if (text && until) {
+    const start = nextPeriod(OCCASIONS.find(({ id }) => id === shown)!, settingsOf(shown), now)?.start;
+    const date = formatDate(until, language);
+    if (until < localDate(now)) list.push(t('notice.expired', { date }));
+    else if (config.mode === 'auto' && start && until < start) list.push(t('notice.expiresFirst', { date, occasion: occasionName(shown) }));
+  }
   return list;
 }
 
@@ -572,7 +656,7 @@ function build(): void {
   document.title = t('title');
   const switcher = languageSwitch();
   const leaves = calendarLeaves();
-  const groups = [whenGroup(), lookGroup(), visitorGroup()];
+  const groups = [whenGroup(), noticeGroup(), lookGroup(), visitorGroup()];
   const preview = stage();
   const result = output();
   const steps = guide();

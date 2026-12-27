@@ -14,6 +14,7 @@ export function choice<V extends string>(
   options: [V, string][],
   read: () => V,
   write: (value: V) => void,
+  available: (value: V) => boolean = () => true,
 ): Control {
   const name = newId();
   const inputs = options.map(([value]) =>
@@ -22,7 +23,11 @@ export function choice<V extends string>(
   const items = options.map(([, text], index) => h('label', {}, inputs[index], h('span', {}, text)));
   return {
     element: h('fieldset', { class: 'field choice' }, h('legend', {}, label), h('div', { class: 'options' }, ...items)),
-    refresh: () => inputs.forEach((input) => (input.checked = input.value === read())),
+    refresh: () =>
+      inputs.forEach((input, index) => {
+        input.checked = input.value === read();
+        items[index]!.hidden = !available(input.value as V);
+      }),
   };
 }
 
@@ -105,6 +110,38 @@ export function days(
       input.min = String(limits().min);
       input.max = String(limits().max);
       if (document.activeElement !== input) input.value = String(read());
+    },
+  };
+}
+
+/** One line of text or a date. The value may come back changed, so it is only shown again after the field is left. */
+export function field(
+  type: 'text' | 'date',
+  label: string,
+  read: () => string,
+  write: (value: string) => void,
+  { hint, ...properties }: { hint: string; maxlength?: number; placeholder?: string },
+): Control {
+  const id = newId();
+  const input = h('input', {
+    type,
+    id,
+    ...properties,
+    autocomplete: 'off',
+    'aria-describedby': `${id}-hint`,
+    oninput: () => {
+      // A partly typed date reads as empty and must not erase the one before.
+      if (!input.validity.badInput) write(input.value);
+    },
+    onblur: () => {
+      if (!input.validity.badInput) write(input.value.trim());
+      input.value = read();
+    },
+  });
+  return {
+    element: h('div', { class: 'field words' }, h('label', { for: id }, label), input, h('p', { class: 'note', id: `${id}-hint` }, hint)),
+    refresh: () => {
+      if (document.activeElement !== input) input.value = read();
     },
   };
 }

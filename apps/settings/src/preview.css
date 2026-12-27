@@ -12,6 +12,8 @@ section { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1
 .picture { height: 170px; border-radius: 6px; background: var(--soft); }
 h2 { margin: 14px 0 4px; font-size: 20px; }
 article p { margin: 0; }
+.story { max-width: 62ch; margin: 72px 0 40px; }
+.story p { margin: 12px 0; }
 .screenshot img { display: block; width: 100%; }
 @media (max-width: 767px) {
   main:not(.screenshot) { padding: 88px 20px 72px; }

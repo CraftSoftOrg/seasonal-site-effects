@@ -1,6 +1,6 @@
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/700.css';
-import { Decoration, OCCASIONS, styleFor } from '../../../packages/core/src/settings.js';
+import { Decoration, OCCASIONS, nextMainDay, styleFor } from '../../../packages/core/src/settings.js';
 import { h } from './dom.js';
 import { translator, type Language } from './i18n.js';
 import type { PreviewMessage } from './preview-message.js';
@@ -10,6 +10,8 @@ let decoration: Decoration | null = null;
 let shownOccasion: string | null = null;
 let shownPage = '';
 let turnedOff = false;
+let closed = false;
+let blooming = false;
 
 function samplePage(language: Language): HTMLElement {
   const t = translator(language);
@@ -22,6 +24,7 @@ function samplePage(language: Language): HTMLElement {
     h('p', { class: 'lead' }, t('sample.lead')),
     h('button', { type: 'button' }, t('sample.button')),
     h('section', {}, item(t('sample.item1')), item(t('sample.item2')), item(t('sample.item3'))),
+    h('article', { class: 'story' }, h('h2', {}, t('sample.story.title')), h('p', {}, t('sample.story.1')), h('p', {}, t('sample.story.2'))),
   );
 }
 
@@ -36,23 +39,29 @@ function showPage({ background, image, language }: PreviewMessage): void {
 }
 
 function showDecoration({ config, occasion }: PreviewMessage): void {
-  // Trying the visitor button must not leave later changes invisible.
-  if (occasion !== shownOccasion || turnedOff) {
-    turnedOff = false;
+  const found = OCCASIONS.find(({ id }) => id === occasion);
+  const style = found && styleFor(config, found.id);
+  // Trying the visitor buttons must not leave later changes invisible.
+  if (occasion !== shownOccasion || turnedOff || closed || style?.bloom !== blooming) {
+    if (style?.bloom && !blooming) scrollTo(0, 0);
+    turnedOff = closed = false;
+    blooming = style?.bloom ?? false;
     decoration?.destroy();
     decoration = null;
     shownOccasion = occasion;
   }
-  const found = OCCASIONS.find(({ id }) => id === occasion);
-  if (!found) return;
-  const style = styleFor(config, found.id);
-  if (decoration) decoration.update(style, config.visitorToggle);
+  if (!found || !style) return;
+  const settings = config.occasions[found.id]!;
+  const notice = { ...settings.notice, mainDay: nextMainDay(found, settings, new Date()) };
+  if (decoration) decoration.update(style, config.visitorToggle, notice);
   else {
     decoration = new Decoration({
       occasion: found,
       style,
       toggle: config.visitorToggle,
       onToggle: (off) => (turnedOff = off),
+      notice,
+      onNoticeClose: () => (closed = true),
     });
   }
 }

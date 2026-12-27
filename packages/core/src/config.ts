@@ -6,7 +6,10 @@ type Field =
   | { type: 'boolean'; default: boolean }
   | { type: 'integer'; min: number; max: number; default: number }
   | { type: 'enum'; values: readonly string[]; default: string }
-  | { type: 'list'; values: readonly string[]; default: readonly string[] };
+  | { type: 'list'; values: readonly string[]; default: readonly string[] }
+  | { type: 'text'; max: number; default: string }
+  /** YYYY-MM-DD, or empty for none. */
+  | { type: 'date'; default: string };
 
 type ValueOf<F> = F extends { type: 'boolean' }
   ? boolean
@@ -16,7 +19,9 @@ type ValueOf<F> = F extends { type: 'boolean' }
       ? V
       : F extends { type: 'list'; values: readonly (infer V)[] }
         ? V[]
-        : never;
+        : F extends { type: 'text' | 'date' }
+          ? string
+          : never;
 type Values<T> = { -readonly [K in keyof T]: ValueOf<T[K]> };
 
 /** Allowed values and defaults of every style field. The settings page reads this table too. */
@@ -30,12 +35,22 @@ export const STYLE_FIELDS = {
   size: { type: 'enum', values: ['small', 'medium', 'large'], default: 'medium' },
   frame: { type: 'boolean', default: true },
   frameSides: { type: 'list', values: ['top', 'right', 'bottom', 'left'], default: ['top'] },
+  /** The frame opens little by little as the visitor reads down the page. */
+  bloom: { type: 'boolean', default: false },
   showOnMobile: { type: 'boolean', default: true },
 } as const satisfies Record<string, Field>;
 
 export const TOGGLE_FIELDS = {
   visible: { type: 'boolean', default: true },
   corner: { type: 'enum', values: ['top-left', 'top-right', 'bottom-left', 'bottom-right'], default: 'bottom-right' },
+} as const satisfies Record<string, Field>;
+
+/** A message from the owner that shows together with one occasion. */
+export const NOTICE_FIELDS = {
+  text: { type: 'text', max: 120, default: '' },
+  until: { type: 'date', default: '' },
+  countdown: { type: 'enum', values: ['none', 'mainDay', 'until'], default: 'none' },
+  position: { type: 'enum', values: ['bottom', 'top'], default: 'bottom' },
 } as const satisfies Record<string, Field>;
 
 export const MODES = ['auto', 'fixed', 'off'] as const;
@@ -46,6 +61,7 @@ export const daysAfterLimits = ({ kind }: Occasion): { min: number; max: number 
 
 export type Style = Values<typeof STYLE_FIELDS>;
 export type VisitorToggle = Values<typeof TOGGLE_FIELDS>;
+export type Notice = Values<typeof NOTICE_FIELDS>;
 export type Mode = (typeof MODES)[number];
 export interface OccasionSettings {
   enabled: boolean;
@@ -53,6 +69,7 @@ export interface OccasionSettings {
   daysAfter: number;
   /** Only the fields that differ from the shared style. */
   style: Partial<Style>;
+  notice: Notice;
 }
 export interface SiteConfig {
   version: typeof CONFIG_VERSION;
@@ -83,6 +100,14 @@ type Raw = Record<string, unknown>;
 type Report = (path: string, code: IssueCode, used?: unknown) => void;
 
 const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** One line without control characters, so what is counted is what shows. */
+const oneLine = (text: string): string => text.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+function isDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
 const copy = <T>(value: T): T => (Array.isArray(value) ? ([...value] as T) : value);
 
 function readValue(field: Field, value: unknown, path: string, fallback: unknown, report: Report): unknown {
@@ -102,6 +127,19 @@ function readValue(field: Field, value: unknown, path: string, fallback: unknown
       break;
     case 'list':
       if (Array.isArray(value) && value.every((item) => field.values.includes(item))) return [...new Set(value)];
+      break;
+    case 'text':
+      if (typeof value === 'string') {
+        const line = oneLine(value);
+        const characters = [...line];
+        if (characters.length <= field.max) return line;
+        const used = characters.slice(0, field.max).join('').trim();
+        report(path, 'outOfRange', used);
+        return used;
+      }
+      break;
+    case 'date':
+      if (value === '' || (typeof value === 'string' && isDate(value))) return value;
   }
   report(path, 'wrongValue', fallback);
   return copy(fallback);
@@ -151,7 +189,8 @@ function upgrade(raw: Raw, migrations: Record<number, Migration>, report: Report
 
 /**
  * Turns anything into a complete, safe config and lists every problem found.
- * Only booleans, integers and names from fixed lists get through, so a config can never carry code or addresses.
+ * Only booleans, integers, dates, names from fixed lists and the text of a notice get through.
+ * That text is only ever shown as text, so a config can never carry code or addresses that do something.
  */
 export function readConfig(
   input: unknown,
@@ -184,6 +223,7 @@ export function readConfig(
   }
 
   const styleDefaults = defaultsOf(STYLE_FIELDS);
+  const noticeDefaults = defaultsOf(NOTICE_FIELDS);
   const toggleDefaults = defaultsOf(TOGGLE_FIELDS);
   const rawOccasions = raw.occasions === undefined ? {} : raw.occasions;
   if (!isObject(rawOccasions)) report('occasions', 'notObject');
@@ -197,7 +237,7 @@ export function readConfig(
       daysAfter: { type: 'integer', ...daysAfterLimits(occasion), default: occasion.daysAfter },
     };
     const own = isObject(rawOccasions) && Object.hasOwn(rawOccasions, occasion.id) ? rawOccasions[occasion.id] : undefined;
-    const { style, ...rest } = isObject(own) ? own : {};
+    const { style, notice, ...rest } = isObject(own) ? own : {};
     if (own !== undefined && !isObject(own)) report(path, 'notObject');
     const defaults = defaultsOf(fields);
     return [
@@ -207,6 +247,7 @@ export function readConfig(
         ...readFields(fields, rest, path, defaults, report),
         // A bad override is dropped, so the shared style applies.
         style: readFields(STYLE_FIELDS, style, `${path}.style`, {}, report),
+        notice: { ...noticeDefaults, ...readFields(NOTICE_FIELDS, notice, `${path}.notice`, noticeDefaults, report) },
       },
     ];
   });

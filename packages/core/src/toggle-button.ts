@@ -14,6 +14,7 @@ function path(d: string): SVGPathElement {
 export function createToggleButton(onClick: () => void) {
   const element = document.createElement('button');
   element.type = 'button';
+  element.className = 'toggle';
   const icon = document.createElementNS(SVG, 'svg');
   icon.setAttribute('viewBox', '0 0 24 24');
   icon.setAttribute('aria-hidden', 'true');

@@ -13,6 +13,7 @@
     "frameSides": [
       "top"
     ],
+    "bloom": true,
     "showOnMobile": true
   },
   "visitorToggle": {
@@ -23,7 +24,13 @@
     "tet": {
       "enabled": true,
       "daysBefore": 14,
-      "daysAfter": 6
+      "daysAfter": 6,
+      "notice": {
+        "text": "Tiệm nghỉ Tết từ 28 tháng Chạp đến hết mùng 6",
+        "until": "",
+        "countdown": "mainDay",
+        "position": "bottom"
+      }
     },
     "midAutumn": {
       "enabled": true,

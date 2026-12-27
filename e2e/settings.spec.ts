@@ -186,7 +186,7 @@ test('FR-032: undo restores the chosen occasion and never discards a newer chang
 
 test('the preview shows changes again after its visitor button was tried', async ({ page }) => {
   await open(page);
-  await shown(page).locator('button').click();
+  await shown(page).locator('button.toggle').click();
   await expect(shown(page).locator('.piece')).toHaveCount(0);
   await slide(page, 45);
   await expect(shown(page).locator('.piece')).not.toHaveCount(0);
@@ -211,6 +211,62 @@ test('FR-047: seasons have their own group, can be tried while off, and reach th
   await page.getByLabel(vi.daysAfter!).fill('200');
   await page.getByLabel(vi.daysAfter!).blur();
   await expect(page.getByLabel(vi.daysAfter!)).toHaveValue('91');
+});
+
+test('FR-051: a notice is written for one occasion, previewed and copied', async ({ page }) => {
+  await open(page);
+  const words = 'Shop nghỉ Tết từ 28 đến mùng 6';
+  const notice = shown(page).locator('.notice');
+  await expect(notice).toBeHidden();
+  await expect(page.getByLabel(vi['message.until']!)).toBeHidden();
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill(words);
+  await expect(notice.locator('span')).toHaveText(words);
+  await pick(page, vi['message.countdown']!, vi['message.countdown.mainDay']!);
+  await expect(notice.locator('b')).toHaveText('Còn 41 ngày');
+  await expect(page.getByText('Ngày chính: 06/02/2027.')).toBeVisible();
+  await pick(page, vi['message.position']!, vi['message.position.top']!);
+  await expect(notice).toHaveAttribute('data-position', 'top');
+
+  await expect(page.getByText(vi['message.countdown.until']!, { exact: true })).toBeHidden();
+  await page.getByLabel(vi['message.until']!).fill('2027-02-03');
+  await pick(page, vi['message.countdown']!, vi['message.countdown.until']!);
+  await expect(notice.locator('b')).toHaveText('Còn 39 ngày');
+  expect((await settings(page)).occasions.tet.notice).toEqual({ text: words, until: '2027-02-03', countdown: 'until', position: 'top' });
+  expect((await settings(page)).occasions.christmas.notice).toBeUndefined();
+
+  // Closing it in the preview is only a trial.
+  await notice.getByRole('button').click();
+  await expect(notice).toBeHidden();
+  await slide(page, 30);
+  await expect(notice).toBeVisible();
+
+  await page.getByRole('button', { name: /Trung thu/ }).click();
+  await expect(notice).toBeHidden();
+  await expect(page.getByLabel(vi['message.text']!, { exact: true })).toHaveValue('');
+});
+
+test('FR-051: the page says when a notice is over, or ends too early', async ({ page }) => {
+  await open(page);
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  await page.getByLabel(vi['message.until']!).fill('2026-12-26');
+  await expect(page.getByText('Thông báo đã hết hạn ngày 26/12/2026')).toBeVisible();
+  await expect(shown(page).locator('.notice')).toBeHidden();
+  await page.getByLabel(vi['message.until']!).fill('2027-01-10');
+  await expect(page.getByText('Thông báo hết hạn ngày 10/01/2027, trước khi Tết bắt đầu')).toBeVisible();
+  await page.getByLabel(vi['message.until']!).fill('');
+  await expect(page.getByText('Thông báo hết hạn')).toHaveCount(0);
+});
+
+test('FR-053: the opening frame can be tried by scrolling the preview', async ({ page }) => {
+  await open(page);
+  await page.getByRole('switch', { name: vi.bloom }).click();
+  await expect(page.getByText(vi['notice.scroll']!)).toBeVisible();
+  const layer = shown(page).locator('.layer');
+  await expect(layer).toHaveAttribute('data-bloom', '0');
+  await page.locator('iframe').hover();
+  await page.mouse.wheel(0, 3000);
+  await expect(layer).toHaveAttribute('data-bloom', '8');
+  expect((await settings(page)).style.bloom).toBe(true);
 });
 
 test('FR-033: a hard to read setting gives a warning and can still be copied', async ({ page }) => {

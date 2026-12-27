@@ -15,4 +15,6 @@ Mọi hình nằm ở `packages/core/src/occasions/*/*.svg` và do `scripts/draw
 | Thu | Lá phong ba màu | Dây lá phong, thảm lá |
 | Đông | Tinh thể tuyết, hạt tuyết | Băng rủ, chuỗi bông tuyết, rừng thông phủ tuyết |
 
+Chi tiết nở được khi khách cuộn trang (`bloom`) nằm giữa hai dấu `<!--o-->` và `<!--/o-->`; hàm `opens` trong script đặt các dấu này.
+
 Dung lượng đã nén mỗi dịp do `pnpm check:package` đo, giới hạn 100 kB.

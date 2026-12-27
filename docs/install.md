@@ -18,6 +18,10 @@ Mở `https://website-cua-ban/?decor-preview=tet` để xem ngay mà không cầ
 
 Bốn mùa tắt sẵn. Muốn hiện thì bật ở trang setting; gặp ngày lễ thì mùa nhường cho lễ.
 
+**Thông báo theo dịp.** Ở trang setting, chọn một dịp rồi viết tối đa 120 ký tự, ví dụ "Shop nghỉ Tết từ 28 đến mùng 6". Thông báo chỉ hiện trong dịp đó, đếm ngược được và tự ẩn sau ngày cuối. Khách đóng thì không hiện lại cho đến khi đóng tab. Chữ này ai xem website cũng đọc được, nên đừng ghi mã giảm giá riêng cho một người.
+
+**Viền nở dần.** Bật mục "Viền nở dần khi cuộn trang": viền thưa ở đầu trang và nở đủ khi khách đọc đến cuối. Tắt sẵn.
+
 ### Cách 2: dự án dùng npm (React, Vue, Next.js…)
 
 Dùng được sau khi phát hành. Đặt `decor.config.json` trong thư mục `public`, rồi gọi một lần ở phía trình duyệt:
@@ -73,5 +77,5 @@ script-src 'self'; connect-src 'self'; img-src 'self' data:
 ## Package làm gì và không làm gì
 
 - Chỉ tải file của chính nó và `decor.config.json`, đều từ website của bạn. Không gửi dữ liệu đi đâu.
-- Lưu một giá trị trong trình duyệt của khách: khách đã tắt trang trí hay chưa.
-- Không nhận chuột, không đổi nội dung trang. Gặp lỗi thì tự dừng, website vẫn chạy.
+- Lưu trong trình duyệt của khách: khách đã tắt trang trí hay chưa, và thông báo khách vừa đóng (mất khi đóng tab).
+- Trang trí không nhận chuột; chỉ nút tắt và khung thông báo là bấm được. Không đổi nội dung trang. Gặp lỗi thì tự dừng, website vẫn chạy.

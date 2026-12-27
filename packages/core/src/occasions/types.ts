@@ -33,6 +33,8 @@ export interface Occasion {
   id: string;
   /** A season is off until the owner turns it on, may last longer, and gives way to a holiday on the same day. */
   kind: 'holiday' | 'season';
+  /** Behind the white text of a notice, so dark enough to read. */
+  color: string;
   /** Main day in a year as YYYY-MM-DD, or null when it is not known. */
   date: (year: number) => string | null;
   /** The decoration never shows after this day (YYYY-MM-DD). */

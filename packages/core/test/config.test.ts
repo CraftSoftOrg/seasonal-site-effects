@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../config.schema.json' with { type: 'json' };
-import { STYLE_FIELDS, TOGGLE_FIELDS, defaultConfig, describeIssue, readConfig, styleFor } from '../src/config.js';
+import { NOTICE_FIELDS, STYLE_FIELDS, TOGGLE_FIELDS, defaultConfig, describeIssue, readConfig, styleFor } from '../src/config.js';
 import { OCCASIONS, type Occasion } from '../src/occasions/index.js';
 
 const read = (input: unknown) => readConfig(input);
@@ -29,6 +29,14 @@ describe('fields', () => {
 
   it('knows every field of the schema', () => {
     expect(Object.keys(STYLE_FIELDS)).toEqual(Object.keys(schema.$defs.style.properties));
+    expect(Object.keys(NOTICE_FIELDS)).toEqual(Object.keys(schema.$defs.notice.properties));
+  });
+
+  it('has the limits of the schema for a notice', () => {
+    const { text, until, countdown, position } = schema.$defs.notice.properties;
+    expect([NOTICE_FIELDS.text.max, NOTICE_FIELDS.text.default, NOTICE_FIELDS.until.default]).toEqual([text.maxLength, text.default, until.default]);
+    expect([NOTICE_FIELDS.countdown.values, NOTICE_FIELDS.position.values]).toEqual([countdown.enum, position.enum]);
+    expect([NOTICE_FIELDS.countdown.default, NOTICE_FIELDS.position.default]).toEqual([countdown.default, position.default]);
   });
 
   it.each(OCCASIONS.map(({ id }) => id))('%s has the default days of the schema', (id) => {
@@ -118,6 +126,8 @@ describe('readConfig', () => {
     ['an address', { version: 1, fixedOccasion: 'https://example.com/x.js', style: { frameSides: ['https://example.com'] } }],
     ['prototype keys', JSON.parse('{"version":1,"__proto__":{"mode":"off"},"style":{"__proto__":{"opacity":1},"constructor":1}}')],
     ['huge numbers', { version: Infinity, style: { opacity: 1e308 }, occasions: { tet: { daysBefore: -1e308 } } }],
+    ['a notice of the wrong kind', { version: 1, occasions: { tet: { notice: 'hello' } } }],
+    ['wrong values in a notice', { version: 1, occasions: { tet: { notice: { text: ['a'], until: '2027-02-30', countdown: 1, position: 'left' } } } }],
     ['fractions', { version: 1, style: { opacity: 60.5 }, occasions: { tet: { daysAfter: 0.1 } } }],
   ];
   it.each(hostile)('stays safe with %s', (_name, input) => {

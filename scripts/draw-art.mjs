@@ -28,6 +28,9 @@ function save(file, width, height, body, stretch = false) {
 const use = (id, x, y, turn = 0, scale = 1) =>
   `<use href="#${id}" transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${Math.round(scale * 100) / 100})"/>`;
 
+/** Marks a part that opens while the visitor reads (`packages/core/src/bloom.ts`). Marks must not contain each other. */
+const opens = (part) => `<!--o-->${part}<!--/o-->`;
+
 // ---- Tet: apricot (south) and peach (north) blossom ----
 
 const APRICOT = { petal: '#ffcf2e', edge: '#eda90f', heart: '#c4511a', bud: '#e9b522' };
@@ -85,11 +88,12 @@ function branch({ seed, color, x, y, angle, length, width, bend, box }) {
         grow(cx, cy, heading + turn, reach * (0.3 + next() * 0.18), w * 0.55, level + 1);
       }
       const chance = next();
-      if (chance < 0.38) flowers.push(use('f', cx + (next() - 0.5) * 8, cy + (next() - 0.5) * 8, next() * 72, 0.62 + next() * 0.42));
+      if (chance < 0.38) flowers.push(opens(use('f', cx + (next() - 0.5) * 8, cy + (next() - 0.5) * 8, next() * 72, 0.62 + next() * 0.42)));
       else if (chance < 0.7) flowers.push(use('b', cx, cy, (heading * 180) / Math.PI + 90 + (next() - 0.5) * 80, 0.8 + next() * 0.4));
       else flowers.push(use('l', cx, cy, (heading * 180) / Math.PI + 90 + (next() - 0.5) * 100, 0.7 + next() * 0.5));
     }
-    flowers.push(use(level === 2 ? 'b' : 'f', cx, cy, next() * 72, 0.8));
+    const tip = use(level === 2 ? 'b' : 'f', cx, cy, next() * 72, 0.8);
+    flowers.push(level === 2 ? tip : opens(tip));
   };
   grow(x, y, angle, length, width, 0);
   return (
@@ -106,9 +110,9 @@ function fallenPetals() {
   for (let i = 0; i < 64; i += 1) {
     const x = 14 + next() * 392;
     const y = 46 - next() ** 2 * 26;
-    body += use(next() < 0.5 ? 'a' : 'p', x, y, next() * 360, 0.6 + next() * 0.5);
+    body += opens(use(next() < 0.5 ? 'a' : 'p', x, y, next() * 360, 0.6 + next() * 0.5));
   }
-  for (const [x, id] of [[52, 'f'], [150, 'g'], [246, 'f'], [348, 'g']]) body += use(id, x, 31 + next() * 4, next() * 72);
+  for (const [x, id] of [[52, 'f'], [150, 'g'], [246, 'f'], [348, 'g']]) body += opens(use(id, x, 31 + next() * 4, next() * 72));
   return body;
 }
 
@@ -169,12 +173,12 @@ save(
   440,
   130,
   `<path d="M0 6Q110 42 220 6Q330 42 440 6" fill="none" stroke="#8a5a2b" stroke-width="2"/>` +
-    at(44, cordY(44), silkLantern(15, 13, ...GOLD)) +
-    at(110, cordY(110), starLantern(30)) +
-    at(176, cordY(176), silkLantern(15, 13, ...TEAL)) +
-    at(264, cordY(264), silkLantern(15, 13, ...TEAL)) +
-    at(330, cordY(330), silkLantern(26, 22, ...RED)) +
-    at(396, cordY(396), silkLantern(15, 13, ...GOLD)),
+    opens(at(44, cordY(44), silkLantern(15, 13, ...GOLD))) +
+    opens(at(110, cordY(110), starLantern(30))) +
+    opens(at(176, cordY(176), silkLantern(15, 13, ...TEAL))) +
+    opens(at(264, cordY(264), silkLantern(15, 13, ...TEAL))) +
+    opens(at(330, cordY(330), silkLantern(26, 22, ...RED))) +
+    opens(at(396, cordY(396), silkLantern(15, 13, ...GOLD))),
   true,
 );
 save(
@@ -182,9 +186,9 @@ save(
   80,
   360,
   `<path d="M40 0V360" stroke="#8a5a2b" stroke-width="1.6"/>` +
-    at(40, 14, silkLantern(21, 18, ...RED)) +
-    at(40, 122, starLantern(26)) +
-    at(40, 242, silkLantern(21, 18, ...GOLD)),
+    opens(at(40, 14, silkLantern(21, 18, ...RED))) +
+    opens(at(40, 122, starLantern(26))) +
+    opens(at(40, 242, silkLantern(21, 18, ...GOLD))),
   true,
 );
 
@@ -256,9 +260,9 @@ save(
   104,
   joined(needles(3, 150, swag, 19), 420, 0) +
     [0.06, 0.15, 0.25, 0.35, 0.44, 0.56, 0.65, 0.75, 0.85, 0.94]
-      .map((t, i) => bulb(swag(t)[0], swag(t)[1] + 8, (i % 2 ? 1 : -1) * 8, LIGHTS[i % 4]))
+      .map((t, i) => opens(bulb(swag(t)[0], swag(t)[1] + 8, (i % 2 ? 1 : -1) * 8, LIGHTS[i % 4])))
       .join('') +
-    berries(210, 16),
+    opens(berries(210, 16)),
   true,
 );
 const column = (t) => [33 + 5 * Math.sin(t * Math.PI * 4), t * 380, Math.PI / 2 + 0.16 * Math.cos(t * Math.PI * 4)];
@@ -268,9 +272,9 @@ save(
   380,
   joined(needles(7, 130, column, 19), 0, 380) +
     [0.1, 0.26, 0.42, 0.58, 0.74, 0.9]
-      .map((t, i) => bulb(column(t)[0] + (i % 2 ? 7 : -7), column(t)[1], i % 2 ? -28 : 28, LIGHTS[i % 4]))
+      .map((t, i) => opens(bulb(column(t)[0] + (i % 2 ? 7 : -7), column(t)[1], i % 2 ? -28 : 28, LIGHTS[i % 4])))
       .join('') +
-    berries(33, 190),
+    opens(berries(33, 190)),
   true,
 );
 
@@ -325,7 +329,7 @@ function weepingTwig(next, x, y, length) {
     const [px, py] = pointAt(gone / length);
     const side = next() < 0.5 ? -1 : 1;
     if (next() < 0.28) body += use('l', px, py, side * (60 + next() * 60), 0.8);
-    body += use('f', px + side * next() * 6, py, next() * 72, 0.5 + next() * 0.4);
+    body += opens(use('f', px + side * next() * 6, py, next() * 72, 0.5 + next() * 0.4));
   }
   return body + use('b', ex, ey, 0, 0.9);
 }
@@ -343,7 +347,7 @@ function weepingTwig(next, x, y, length) {
   for (let y = 8; y < 376; y += 15) {
     const side = (y / 15) % 2 < 1 ? -1 : 1;
     if (next() < 0.5) body += use('l', 36, y, side * (50 + next() * 50), 1.1);
-    body += use('f', 36 + side * (4 + next() * 13), y, next() * 72, 0.65 + next() * 0.5);
+    body += opens(use('f', 36 + side * (4 + next() * 13), y, next() * 72, 0.65 + next() * 0.5));
   }
   save('spring/cherry-strand.svg', 70, 380, body, true);
 }
@@ -364,7 +368,7 @@ function weepingTwig(next, x, y, length) {
     const [x, y] = [22 + i * 38 + (next() - 0.5) * 14, 16 + next() * 16];
     const daisy = [0, 60, 120, 180, 240, 300].map((turn) => `<ellipse cy="-4.6" rx="2.2" ry="4" transform="rotate(${turn})"/>`).join('');
     const color = ['#fff', '#fcd3df', '#ffe58a'][i % 3];
-    flowers += `<path d="M${n(x)} 56V${n(y)}" stroke="#6b9a42" stroke-width="1.4"/>${at(x, y, `<g fill="${color}" stroke="#c9a2b0" stroke-width=".6">${daisy}</g><circle r="2.3" fill="#f0b429"/>`)}`;
+    flowers += opens(`<path d="M${n(x)} 56V${n(y)}" stroke="#6b9a42" stroke-width="1.4"/>${at(x, y, `<g fill="${color}" stroke="#c9a2b0" stroke-width=".6">${daisy}</g><circle r="2.3" fill="#f0b429"/>`)}`);
   }
   save('spring/meadow.svg', 420, 56, joined(blades.join(''), 420, 0) + flowers, true);
 }
@@ -391,7 +395,7 @@ function palmLeaf(x, y, angle, length, droop, color) {
     }
   }
   const [ex, ey] = pointAt(1);
-  return `<path d="${leaflets}" fill="${color}"/><path d="M${n(x)} ${n(y)}Q${n(x + dx * 0.5)} ${n(y + dy * 0.5)} ${n(ex)} ${n(ey)}" fill="none" stroke="#17694a" stroke-width="2"/>`;
+  return opens(`<path d="${leaflets}" fill="${color}"/><path d="M${n(x)} ${n(y)}Q${n(x + dx * 0.5)} ${n(y + dy * 0.5)} ${n(ex)} ${n(ey)}" fill="none" stroke="#17694a" stroke-width="2"/>`);
 }
 
 {
@@ -399,14 +403,14 @@ function palmLeaf(x, y, angle, length, droop, color) {
     const angle = -0.1 + (i / 8) * 1.77;
     const [ax, ay] = polar(angle, 62);
     const [bx, by] = polar(angle, i % 2 ? 82 : 98);
-    return `M${n(ax)} ${n(ay)}L${n(bx)} ${n(by)}`;
+    return opens(`<path d="M${n(ax)} ${n(ay)}L${n(bx)} ${n(by)}"/>`);
   }).join('');
   save(
     'summer/sun.svg',
     150,
     120,
     `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="118"><stop offset=".4" stop-color="#ffd34d" stop-opacity=".5"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient></defs>` +
-      `<circle r="118" fill="url(#g)"/><circle r="50" fill="#ffc42e" stroke="#f3a712" stroke-width="3"/><path d="${rays}" stroke="#f3a712" stroke-width="6" stroke-linecap="round"/>`,
+      `<circle r="118" fill="url(#g)"/><circle r="50" fill="#ffc42e" stroke="#f3a712" stroke-width="3"/><g stroke="#f3a712" stroke-width="6" stroke-linecap="round">${rays}</g>`,
   );
 }
 save(
@@ -470,7 +474,7 @@ const VINE = '#7a4b2a';
   let body = `<path d="M0 12Q105 44 210 12Q315 44 420 12" fill="none" stroke="${VINE}" stroke-width="3"/>`;
   for (let i = 0; i < 24; i += 1) {
     const x = (i + 0.2 + next() * 0.6) * 17.5;
-    body += use(pickMaple(next), x, vineY(x) + 6 + next() * 22, (next() - 0.5) * 130, 0.5 + next() * 0.42);
+    body += opens(use(pickMaple(next), x, vineY(x) + 6 + next() * 22, (next() - 0.5) * 130, 0.5 + next() * 0.42));
   }
   save('autumn/maple-garland.svg', 420, 96, mapleDefs + joined(body, 420, 0), true);
 }
@@ -479,7 +483,7 @@ const VINE = '#7a4b2a';
   let body = `<path d="M35 0Q45 47 35 95T35 190T35 285T35 380" fill="none" stroke="${VINE}" stroke-width="2.6"/>`;
   for (let i = 0; i < 17; i += 1) {
     const side = i % 2 ? 1 : -1;
-    body += use(pickMaple(next), 35 + side * (5 + next() * 11), (i + 0.3 + next() * 0.4) * 22.3, side * (50 + next() * 80), 0.46 + next() * 0.32);
+    body += opens(use(pickMaple(next), 35 + side * (5 + next() * 11), (i + 0.3 + next() * 0.4) * 22.3, side * (50 + next() * 80), 0.46 + next() * 0.32));
   }
   save('autumn/maple-strand.svg', 70, 380, mapleDefs + joined(body, 0, 380), true);
 }
@@ -488,7 +492,7 @@ const VINE = '#7a4b2a';
   let body = '';
   for (let i = 0; i < 46; i += 1) {
     const row = i % 3;
-    body += use(pickMaple(next), next() * 420, 26 + row * 13 + next() * 8, next() * 360, 0.5 + next() * 0.4);
+    body += opens(use(pickMaple(next), next() * 420, 26 + row * 13 + next() * 8, next() * 360, 0.5 + next() * 0.4));
   }
   save('autumn/leaf-pile.svg', 420, 56, mapleDefs + joined(body, 420, 0), true);
 }
@@ -517,7 +521,7 @@ save(
   for (let x = 12; x < 392; x += 15 + next() * 9) {
     const width = 5 + next() * 4;
     const length = 18 + next() ** 2 * 50;
-    ice += `<path d="M${n(x - width)} 12Q${n(x - width * 0.4)} ${n(14 + length * 0.5)} ${n(x)} ${n(14 + length)}Q${n(x + width * 0.4)} ${n(14 + length * 0.5)} ${n(x + width)} 12Z" fill="url(#g)" stroke="${ICE.line}" stroke-width="1"/><path d="M${n(x - width * 0.3)} 18L${n(x - 0.6)} ${n(12 + length * 0.7)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`;
+    ice += opens(`<path d="M${n(x - width)} 12Q${n(x - width * 0.4)} ${n(14 + length * 0.5)} ${n(x)} ${n(14 + length)}Q${n(x + width * 0.4)} ${n(14 + length * 0.5)} ${n(x + width)} 12Z" fill="url(#g)" stroke="${ICE.line}" stroke-width="1"/><path d="M${n(x - width * 0.3)} 18L${n(x - 0.6)} ${n(12 + length * 0.7)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`);
   }
   save(
     'winter/icicles.svg',
@@ -534,15 +538,15 @@ save(
   360,
   `<path d="M32 0V360" stroke="${ICE.line}" stroke-width="1.4"/>` +
     [[46, CRYSTAL, 0.86], [112, FLAKE, 0.52], [178, FLAKE, 0.9], [244, CRYSTAL, 0.5], [308, CRYSTAL, 0.7]]
-      .map(([y, path, scale]) => `<g transform="translate(32 ${y}) scale(${scale})">${flakeOf(path)}</g>`)
+      .map(([y, path, scale]) => opens(`<g transform="translate(32 ${y}) scale(${scale})">${flakeOf(path)}</g>`))
       .join(''),
   true,
 );
 {
   const fir = (x, y, size, shade) =>
-    `<g transform="translate(${x} ${y}) scale(${size})"><rect x="-2" y="-3" width="4" height="9" fill="#6b5a50"/>` +
+    opens(`<g transform="translate(${x} ${y}) scale(${size})"><rect x="-2" y="-3" width="4" height="9" fill="#6b5a50"/>` +
     [[0, 17], [-11, 13.5], [-21, 10]].map(([dy, w]) => `<path d="M0 ${dy - 18}L${w} ${dy}H${-w}Z" fill="${shade}"/><path d="M0 ${dy - 18}L${n(w * 0.5)} ${dy - 9}L${n(w * 0.15)} ${dy - 11}L${n(-w * 0.2)} ${dy - 8}L${n(-w * 0.5)} ${dy - 9}Z" fill="#f4fafe"/>`).join('') +
-    `</g>`;
+    `</g>`);
   const far = [[24, 0.8], [58, 1.05], [92, 0.75], [206, 0.85], [238, 1.1], [270, 0.8], [392, 0.95], [424, 0.75], [456, 1]];
   const near = [[142, 1.35], [176, 1], [322, 1.4], [354, 1.05]];
   save(

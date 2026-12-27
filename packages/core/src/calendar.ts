@@ -57,6 +57,12 @@ export function findOccasion(
   return found?.occasion ?? null;
 }
 
+/** The main day of the current or next period, for a countdown. */
+export function nextMainDay(occasion: Occasion, settings: OccasionSettings, now: Date): string | null {
+  const period = nextPeriod(occasion, settings, now);
+  return period && occasion.date(period.year);
+}
+
 /** The current or next period of an occasion, or null when the table has no more dates. */
 export function nextPeriod(occasion: Occasion, settings: OccasionSettings, now: Date): Period | null {
   const day = today(now);
