@@ -1,0 +1,239 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { SITE, decor } from './site.js';
+
+const URL_SETTINGS = SITE + 'setting/';
+const vi = JSON.parse(readFileSync('apps/settings/src/vi.json', 'utf8')) as Record<string, string>;
+const en = JSON.parse(readFileSync('apps/settings/src/en.json', 'utf8')) as Record<string, string>;
+
+test.use({ locale: 'vi-VN' });
+
+const preview = (page: Page) => page.frameLocator('iframe');
+const shown = (page: Page) => preview(page).locator('[data-seasonal-decor]');
+const pick = (page: Page, group: string, option: string) =>
+  page.getByRole('group', { name: group, exact: true }).locator('label').filter({ has: page.getByText(option, { exact: true }) }).click();
+const text = (page: Page) => page.locator('#config').inputValue();
+const settings = async (page: Page) => JSON.parse(await text(page));
+const slide = (page: Page, value: number) => page.getByLabel(vi.opacity!).fill(String(value));
+
+async function open(page: Page, date = '2026-12-27'): Promise<void> {
+  await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
+  await page.goto(URL_SETTINGS);
+  await expect(shown(page)).toHaveCount(1);
+}
+
+test('FR-027: a change shows in the preview at once', async ({ page }) => {
+  await open(page);
+  // Christmas 2026 is over on this date, so Tet comes next.
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'tet');
+  await slide(page, 25);
+  await expect(shown(page).locator('.layer')).toHaveCSS('opacity', '0.25');
+  await page.getByRole('button', { name: /Trung thu/ }).click();
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'midAutumn');
+});
+
+test('NFR-005: the preview follows within 100 ms', async ({ page }) => {
+  await open(page);
+  await expect(shown(page).locator('.piece')).not.toHaveCount(0);
+  const times = await page.evaluate(async () => {
+    const slider = document.querySelector<HTMLInputElement>('[data-field=opacity] input')!;
+    const inner = document.querySelector('iframe')!.contentDocument!;
+    const layer = inner.querySelector('[data-seasonal-decor]')!.shadowRoot!.querySelector<HTMLElement>('.layer')!;
+    const results: number[] = [];
+    // A native timer: the test clock is frozen.
+    const clock = () => document.timeline.currentTime as number;
+    for (const value of [10, 40, 70, 20, 50]) {
+      const start = clock();
+      slider.value = String(value);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      while (layer.style.opacity !== String(value / 100)) await new Promise(requestAnimationFrame);
+      results.push(clock() - start);
+    }
+    return results;
+  });
+  expect(Math.max(...times)).toBeLessThan(100);
+});
+
+test('FR-021 and FR-022: every setting reaches the copied text, shared or for one occasion', async ({ page }) => {
+  await open(page);
+  await pick(page, vi.density!, vi['density.medium']!);
+  await pick(page, vi.speed!, vi['speed.fast']!);
+  await pick(page, vi.size!, vi['size.large']!);
+  await pick(page, vi.area!, vi['area.edge']!);
+  await page.getByLabel(vi.edgeWidth!).fill('30');
+  await pick(page, vi.frameSides!, vi['side.left']!);
+  await page.getByRole('switch', { name: vi.showOnMobile }).click();
+  await pick(page, vi.corner!, vi['corner.top-left']!);
+  await page.getByRole('button', { name: /Tết/ }).click();
+  await pick(page, vi.scope!, 'Chỉ Tết');
+  await pick(page, vi.density!, vi['density.high']!);
+  await page.getByRole('switch', { name: vi.motion }).click();
+  const config = await settings(page);
+  expect(config.style).toMatchObject({
+    density: 'medium', speed: 'fast', size: 'large', area: 'edge', edgeWidth: 30, frameSides: ['top', 'left'], showOnMobile: false, motion: true,
+  });
+  expect(config.visitorToggle).toEqual({ visible: true, corner: 'top-left' });
+  expect(config.occasions.tet.style).toEqual({ density: 'high', motion: false });
+  await page.getByRole('button', { name: 'Bỏ chỉnh riêng của Tết' }).click();
+  expect((await settings(page)).occasions.tet.style).toBeUndefined();
+});
+
+test('FR-028: backgrounds, screen sizes and a private screenshot', async ({ page }) => {
+  await open(page);
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.method() + ' ' + request.url()));
+  await pick(page, vi.background!, vi['background.dark']!);
+  await expect(preview(page).locator('html')).toHaveAttribute('data-background', 'dark');
+  await pick(page, vi.device!, vi['device.phone']!);
+  expect(await preview(page).locator('html').evaluate(() => innerWidth)).toBe(375);
+  await pick(page, vi.background!, vi['background.image']!);
+  await page.getByLabel(vi['image.choose']!).setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('no') });
+  await expect(page.getByText(vi['image.broken']!)).toBeVisible();
+  const buffer = await page.locator('h1').screenshot();
+  await page.getByLabel(vi['image.choose']!).setInputFiles({ name: 'site.png', mimeType: 'image/png', buffer });
+  await expect(preview(page).locator('.screenshot img')).toBeVisible();
+  await expect(page.getByText(vi['image.broken']!)).toHaveCount(0);
+  await expect(shown(page).locator('canvas')).toHaveCount(1);
+  expect(requests.filter((request) => !/^GET (blob:|data:|http:\/\/localhost:4312\/)/.test(request))).toEqual([]);
+});
+
+test('FR-029: the copied settings make the website look like the preview', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (value: string) => Object.assign(window, { copied: value }) } });
+  });
+  await open(page);
+  await page.getByRole('button', { name: /Trung thu/ }).click();
+  await slide(page, 35);
+  await pick(page, vi.mode!, vi['mode.fixed']!);
+  await page.getByRole('button', { name: vi.copy }).click();
+  await expect(page.getByText(vi.copied!)).toBeVisible();
+  await expect(page.getByText(vi['guide.hosting.1']!)).toBeInViewport();
+  const copied = await page.evaluate(() => (window as unknown as { copied: string }).copied);
+  expect(copied).toBe(await text(page));
+
+  await page.route('**/decor.config.json', (route) => route.fulfill({ contentType: 'application/json', body: copied }));
+  await page.goto(SITE);
+  await expect(decor(page).host).toHaveAttribute('data-seasonal-decor', 'midAutumn');
+  await expect(decor(page).host.locator('.layer')).toHaveCSS('opacity', '0.35');
+});
+
+test('FR-029: the text is selected when the browser refuses to copy', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await open(page);
+  await page.getByRole('button', { name: vi.copy }).click();
+  await expect(page.locator('#config')).toBeFocused();
+  const selected = await page.locator('#config').evaluate((area: HTMLTextAreaElement) => area.selectionEnd - area.selectionStart);
+  expect(selected).toBe((await text(page)).length);
+});
+
+test('FR-030: old settings open again, wrong ones are explained and change nothing', async ({ page }) => {
+  await open(page);
+  await slide(page, 45);
+  const before = await text(page);
+  await page.getByRole('button', { name: vi.paste }).click();
+  const area = page.getByRole('textbox', { name: vi['paste.field'], exact: true });
+  const apply = page.getByRole('button', { name: vi['paste.apply'], exact: true });
+  await area.fill('{ "version": 1');
+  await apply.click();
+  await expect(page.getByText(vi['paste.notJson']!)).toBeVisible();
+  await area.fill('{ "version": 1, "style": { "opacity": 150, "colour": "red" } }');
+  await apply.click();
+  await expect(page.getByText('style.opacity: vượt giới hạn, gần nhất là 100')).toBeVisible();
+  await expect(page.getByText('style.colour: không có mục này')).toBeVisible();
+  expect(await text(page)).toBe(before);
+  await area.fill('{ "version": 1, "style": { "opacity": 33, "size": "small" }, "occasions": { "tet": { "daysBefore": 3 } } }');
+  await apply.click();
+  await expect(page.getByText(vi['paste.done']!)).toBeVisible();
+  await expect(page.getByLabel(vi.opacity!)).toHaveValue('33');
+  await expect(page.getByRole('group', { name: vi.size }).getByRole('radio', { name: 'Nhỏ' })).toBeChecked();
+  await page.getByRole('button', { name: /Tết/ }).click();
+  await expect(page.getByLabel(vi.daysBefore!)).toHaveValue('3');
+});
+
+test('FR-031, FR-032 and FR-034: draft and language are remembered, defaults come back', async ({ page }) => {
+  await open(page);
+  const defaults = await text(page);
+  await slide(page, 45);
+  await pick(page, vi.language!, 'English');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.title!);
+  await expect(preview(page).getByText(en['sample.title']!)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(en.title!);
+  await expect(page.getByLabel(en.opacity!)).toHaveValue('45');
+  await page.getByRole('button', { name: en.reset }).click();
+  expect(await text(page)).toBe(defaults);
+  await page.getByRole('button', { name: en.undo }).click();
+  await expect(page.getByLabel(en.opacity!)).toHaveValue('45');
+});
+
+test('FR-033: a hard to read setting gives a warning and can still be copied', async ({ page }) => {
+  await open(page);
+  const warning = page.locator('.warning');
+  await slide(page, 80);
+  await expect(warning).toBeEmpty();
+  await slide(page, 81);
+  await expect(warning).toContainText(vi['warning.opacity']!);
+  await pick(page, vi.density!, vi['density.high']!);
+  await expect(warning).toContainText(vi['warning.density']!);
+  await expect(page.getByRole('button', { name: vi.copy })).toBeEnabled();
+});
+
+test('FR-035: there are steps for each kind of host', async ({ page }) => {
+  await open(page);
+  for (const host of ['wordpress', 'deploy', 'hosting']) {
+    await pick(page, vi['guide.host']!, vi[`guide.${host}`]!);
+    await expect(page.locator('.guide li')).toHaveText([1, 2, 3, 4].map((step) => vi[`guide.${host}.${step}`]!));
+  }
+});
+
+test('FR-036: the real dates follow the number of days', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: /Tết/ }).click();
+  await expect(page.locator('#period')).toHaveText('Lần tới: 23/01/2027 đến 12/02/2027');
+  await page.getByLabel(vi.daysBefore!).fill('10');
+  await page.getByLabel(vi.daysAfter!).fill('0');
+  await expect(page.locator('#period')).toHaveText('Lần tới: 27/01/2027 đến 06/02/2027');
+  await page.getByLabel(vi.daysBefore!).fill('99');
+  await page.getByLabel(vi.daysBefore!).blur();
+  await expect(page.getByLabel(vi.daysBefore!)).toHaveValue('45');
+});
+
+test('the preview says why nothing shows', async ({ page }) => {
+  await open(page);
+  await pick(page, vi.mode!, vi['mode.off']!);
+  await expect(page.getByText(vi['notice.off']!)).toBeVisible();
+  await expect(shown(page)).toHaveCount(0);
+  await pick(page, vi.mode!, vi['mode.auto']!);
+  await page.getByRole('switch', { name: 'Hiện vào dịp Tết' }).click();
+  await expect(page.getByText('Tết đang tắt nên')).toBeVisible();
+  await expect(shown(page)).toHaveCount(0);
+});
+
+test('NFR-012: the page works with the keyboard alone', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Safari skips buttons on Tab unless the user turns that on in its settings');
+  await open(page);
+  const reached = new Set<string>();
+  for (let i = 0; i < 45; i += 1) {
+    await page.keyboard.press('Tab');
+    const name = await page.evaluate(() => {
+      const element = document.activeElement as HTMLInputElement | null;
+      if (!element || element === document.body) return '';
+      return element.closest('fieldset')?.querySelector('legend')?.textContent ?? element.labels?.[0]?.textContent ?? element.textContent ?? '';
+    });
+    reached.add(name.trim());
+  }
+  const expected = ['language', 'mode', 'daysBefore', 'daysAfter', 'scope', 'opacity', 'motion', 'density', 'speed', 'size', 'area', 'frame', 'frameSides', 'showOnMobile', 'visible', 'corner', 'device', 'background', 'copy', 'paste', 'reset', 'config', 'guide.host'];
+  expect(expected.filter((key) => !reached.has(vi[key]!))).toEqual([]);
+
+  await page.getByRole('radio', { name: 'Ít' }).focus();
+  await page.keyboard.press('ArrowRight');
+  expect((await settings(page)).style.density).toBe('medium');
+});
+
+test('no part of the page is wider than a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.getByLabel(vi.opacity!).scrollIntoViewIfNeeded();
+  await expect(page.locator('.stage')).toBeInViewport();
+});
