@@ -1,0 +1,12 @@
+{
+  "name": "@seasonal-site-effects/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "files": ["dist"],
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "vite build"
+  }
+}

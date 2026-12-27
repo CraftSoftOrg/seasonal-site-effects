@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Config paste probe</title>
+    <style>
+      body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+      #opacity { font-size: 3rem; font-weight: 700; }
+      dt { font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>Config paste probe</h1>
+    <p>Opacity read from the config file:</p>
+    <p id="opacity">…</p>
+    <p id="message" role="status">Reading…</p>
+    <dl id="details"></dl>
+    <!-- Change data-config to test another path on the same site. -->
+    <script src="probe.js" data-config="decor.config.json" defer></script>
+  </body>
+</html>
