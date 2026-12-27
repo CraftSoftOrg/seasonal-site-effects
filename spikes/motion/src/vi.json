@@ -5,7 +5,7 @@
   "download": "Tải file kết quả",
   "running": "Đang đo lượt {n}/3. Đừng chạm vào màn hình.",
   "done": "Đo xong. Tải file, hoặc chép nội dung trong ô.",
-  "interrupted": "Trang bị ẩn khi đang đo nên kết quả không dùng được. Hãy đo lại.",
+  "interrupted": "Trang bị ẩn hoặc màn hình đã tắt khi đang đo, nên kết quả không dùng được. Đặt thời gian tắt màn hình từ 5 phút trở lên rồi đo lại.",
   "title": "Bánh Trung thu nhà làm",
   "lead": "Trang mẫu để xem hiệu ứng. Nội dung không có thật.",
   "button": "Đặt bánh",

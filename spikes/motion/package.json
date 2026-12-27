@@ -6,6 +6,6 @@
   "scripts": {
     "typecheck": "tsc",
     "build": "vite build",
-    "phone": "vite build && vite preview --host --port 4310"
+    "phone": "vite build && vite preview --host --port 4310 --strictPort"
   }
 }

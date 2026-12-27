@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FrameGovernor, MIN_PARTICLES } from '../src/governor.js';
 import { centerFade, createStar, moveStar } from '../src/stars.js';
-import { summarize } from '../src/stats.js';
+import { settledFps, summarize } from '../src/stats.js';
 
 const feed = (governor: FrameGovernor, frameMs: number, totalMs: number) => {
   for (let t = 0; t < totalMs; t += frameMs) governor.record(frameMs);
@@ -38,6 +38,25 @@ describe('summarize', () => {
 
   it('handles an empty run', () => {
     expect(summarize([])).toEqual({ frames: 0, averageFps: 0, slowFrameShare: 0 });
+  });
+});
+
+describe('settledFps', () => {
+  const slowStart = Array.from({ length: 60 }, () => 50);
+  const steady = Array.from({ length: 300 }, () => 1000 / 30);
+
+  it('ignores the frames before the particle count settled', () => {
+    const frameTimes = [...slowStart, ...steady];
+    expect(summarize(frameTimes).averageFps).toBeLessThan(30);
+    expect(settledFps(frameTimes, slowStart.length)).toBe(30);
+  });
+
+  it('uses the whole run when the count never changed', () => {
+    expect(settledFps(steady, 0)).toBe(30);
+  });
+
+  it('gives no answer when less than 5 seconds are left', () => {
+    expect(settledFps(steady, 200)).toBeNull();
   });
 });
 

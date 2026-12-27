@@ -15,4 +15,16 @@ export function summarize(frameTimes: readonly number[]): FrameStats {
   };
 }
 
+const SETTLED_MIN_MS = 5000;
+
+/**
+ * Average frame rate from `settledFrom` on, the first frame after the particle count last changed.
+ * Returns null when less than 5 seconds are left, which is too short to judge.
+ */
+export function settledFps(frameTimes: readonly number[], settledFrom: number): number | null {
+  const settled = frameTimes.slice(settledFrom);
+  const total = settled.reduce((sum, ms) => sum + ms, 0);
+  return total >= SETTLED_MIN_MS ? summarize(settled).averageFps : null;
+}
+
 const round = (value: number) => Math.round(value * 100) / 100;
