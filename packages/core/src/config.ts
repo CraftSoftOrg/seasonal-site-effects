@@ -88,10 +88,10 @@ function readValue(field: Field, value: unknown, path: string, fallback: unknown
       if (typeof value === 'boolean') return value;
       break;
     case 'integer':
-      if (Number.isInteger(value)) {
+      if (Number.isFinite(value)) {
         const used = Math.min(field.max, Math.max(field.min, value as number));
         if (used !== value) report(path, 'outOfRange', used);
-        return used;
+        if (Number.isInteger(used)) return used;
       }
       break;
     case 'enum':
@@ -137,6 +137,7 @@ function upgrade(raw: Raw, migrations: Record<number, Migration>, report: Report
     return raw;
   }
   if ((version as number) > CONFIG_VERSION) report('version', 'newerVersion');
+  if ((version as number) < CONFIG_VERSION && !migrations[version as number]) report('version', 'wrongValue', CONFIG_VERSION);
   let result = raw;
   while (migrations[version as number]) {
     result = migrations[version as number]!(result);

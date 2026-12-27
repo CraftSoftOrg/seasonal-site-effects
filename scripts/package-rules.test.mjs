@@ -29,11 +29,11 @@ describe('package rules', () => {
 });
 
 describe('findReleaseProblems', () => {
-  const ready = { version: '1.0.0', license: 'MIT' };
+  const ready = { version: '1.0.0', license: 'MIT', repository: { url: 'git+https://example.com/a.git' } };
   it('accepts a public package with a licence and a matching tag', () => {
     expect(findReleaseProblems(ready, 'v1.0.0')).toEqual([]);
   });
   it('refuses a private package, a missing licence and another version', () => {
-    expect(findReleaseProblems({ version: '1.0.0', private: true, license: 'UNLICENSED' }, 'v1.0.1')).toHaveLength(3);
+    expect(findReleaseProblems({ version: '1.0.0', private: true, license: 'UNLICENSED' }, 'v1.0.1')).toHaveLength(4);
   });
 });

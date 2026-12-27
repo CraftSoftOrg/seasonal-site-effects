@@ -54,6 +54,8 @@ Mọi thông báo ở console của trình duyệt bắt đầu bằng `[seasona
 | Có viền nhưng không có gì bay | Thiết bị đang bật giảm chuyển động. Đây là hành vi đúng. |
 | Khách không thấy trang trí | Khách đã bấm nút tắt, hoặc `showOnMobile` đang tắt trên điện thoại. |
 | Sửa file mà website không đổi | Xoá bộ nhớ đệm của plugin hoặc CDN. Package luôn hỏi máy chủ bản mới. |
+| `no date for "tet" in …` | Bảng ngày âm lịch của bản đang cài đã hết. Nâng cấp package. |
+| Viền trên che logo hoặc menu | Viền trên cao khoảng 100–135 px trên máy tính, 45–60 px trên điện thoại, và mặc định đang bật. Bỏ mép trên, chọn mép khác, giảm độ rõ, hoặc đặt menu cao hơn bằng `data-z-index`. |
 | Trang trí đè lên menu hoặc hộp thoại | Đặt `data-z-index` thấp hơn `z-index` của menu. Hộp thoại mở bằng `showModal()` luôn nằm trên. |
 
 ## Website có chính sách bảo mật nội dung (CSP)

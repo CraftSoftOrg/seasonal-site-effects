@@ -7,9 +7,14 @@ import { createToggleButton } from './toggle-button.js';
 export const DEFAULT_Z_INDEX = 1000;
 const NARROW = `(max-width: ${NARROW_WIDTH - 0.02}px)`;
 const NARROW_FRAME_SCALE = 0.45;
+// The host element sits in the website's own page, where rules like `div:empty { display: none }` reach it.
+// Important rules on :host win over those.
 const CSS = `
-:host { all: initial; position: fixed; inset: 0; pointer-events: none; }
-:host([hidden]) { display: none; }
+:host {
+  all: initial !important; display: block !important; position: fixed !important; inset: 0 !important;
+  z-index: var(--seasonal-decor-z) !important; pointer-events: none !important;
+}
+:host([hidden]) { display: none !important; }
 .layer, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer { overflow: hidden; }
 .piece { position: absolute; background-repeat: no-repeat; background-size: 100% 100%; }
@@ -25,7 +30,7 @@ button svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8
 [data-corner^=bottom] { bottom: 12px; }
 [data-corner$=left] { left: 12px; }
 [data-corner$=right] { right: 12px; }
-@media print { :host { display: none; } }
+@media print { :host { display: none !important; } }
 `;
 
 export interface DecorationOptions {
@@ -86,7 +91,7 @@ export class Decoration {
     this.off = options.off ?? false;
 
     this.host.dataset.seasonalDecor = this.occasion.id;
-    this.host.style.zIndex = String(options.zIndex ?? DEFAULT_Z_INDEX);
+    this.host.style.setProperty('--seasonal-decor-z', String(options.zIndex ?? DEFAULT_Z_INDEX));
     this.layer.className = 'layer';
     this.layer.setAttribute('aria-hidden', 'true');
     const root = this.host.attachShadow({ mode: 'open' });

@@ -63,6 +63,13 @@ describe('FrameGovernor', () => {
     run(governor, 15, 60);
     expect(governor.scale).toBe(0.1);
   });
+  it('ignores one long pause of the website', () => {
+    const governor = new FrameGovernor();
+    run(governor, 60, 3);
+    governor.record(2000);
+    run(governor, 60, 3);
+    expect(governor.scale).toBe(1);
+  });
   it('ignores the busy first second', () => {
     const governor = new FrameGovernor();
     run(governor, 10, 1);

@@ -166,6 +166,30 @@ test('FR-031, FR-032 and FR-034: draft and language are remembered, defaults com
   await expect(page.getByLabel(en.opacity!)).toHaveValue('45');
 });
 
+test('FR-034: undo restores the chosen occasion and never discards a newer change', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: /Trung thu/ }).click();
+  await pick(page, vi.mode!, vi['mode.fixed']!);
+  const undo = page.getByRole('button', { name: vi.undo });
+  await page.getByRole('button', { name: vi.reset }).click();
+  await page.getByRole('button', { name: /Noel/ }).click();
+  await undo.click();
+  await expect(page.getByRole('button', { name: /Trung thu/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'midAutumn');
+  await page.getByRole('button', { name: vi.reset }).click();
+  await slide(page, 33);
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByLabel(vi.opacity!)).toHaveValue('33');
+});
+
+test('the preview shows changes again after its visitor button was tried', async ({ page }) => {
+  await open(page);
+  await shown(page).locator('button').click();
+  await expect(shown(page).locator('.piece')).toHaveCount(0);
+  await slide(page, 45);
+  await expect(shown(page).locator('.piece')).not.toHaveCount(0);
+});
+
 test('FR-033: a hard to read setting gives a warning and can still be copied', async ({ page }) => {
   await open(page);
   const warning = page.locator('.warning');

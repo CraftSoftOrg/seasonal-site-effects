@@ -128,3 +128,14 @@ describe('readConfig', () => {
     expect(({} as Record<string, unknown>).mode).toBeUndefined();
   });
 });
+
+describe('unusual numbers', () => {
+  it('moves a fraction outside the limits to the nearest limit', () => {
+    const { config, issues } = readConfig({ version: 1, style: { opacity: 150.5, edgeWidth: 12.5 } });
+    expect(config.style).toMatchObject({ opacity: 100, edgeWidth: 15 });
+    expect(issues.map(({ code }) => code)).toEqual(['outOfRange', 'wrongValue']);
+  });
+  it('reports a version that never existed', () => {
+    expect(readConfig({ version: 0 }).issues).toEqual([{ path: 'version', code: 'wrongValue', used: 1 }]);
+  });
+});

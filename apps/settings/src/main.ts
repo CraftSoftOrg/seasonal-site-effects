@@ -80,7 +80,12 @@ function refresh(): void {
   sendPreview();
 }
 
+/** Removes the undo button: after a newer change it would throw that change away. */
+let dropUndo = (): void => {};
+
 function change(edit: (draft: SiteConfig) => void): void {
+  dropUndo();
+  dropUndo = () => {};
   edit(config);
   saveDraft({ config, language });
   refresh();
@@ -426,19 +431,15 @@ function describe({ path, code, used }: ConfigIssue): string {
   return t(`issue.${code}`, { path, used: String(used) });
 }
 
-function pasteDialog(onOpened: () => void) {
+function pasteDialog(onOpened: (config: SiteConfig) => void) {
   const id = 'old-config';
   const area = h('textarea', { id, rows: 12, spellcheck: 'false' });
   const problems = h('div', { class: 'problem', role: 'alert' });
   const apply = () => {
     const opened = openText(area.value);
     if ('config' in opened) {
-      config = opened.config;
-      view.ownStyle = false;
-      if (config.fixedOccasion) view.occasion = config.fixedOccasion;
-      change(() => {});
       dialog.close();
-      onOpened();
+      onOpened(opened.config);
     } else if (opened.problem === 'notJson') problems.replaceChildren(t('paste.notJson'));
     else problems.replaceChildren(t('paste.issues'), h('ul', {}, ...opened.issues.map((issue) => h('li', {}, describe(issue)))));
   };
@@ -485,21 +486,25 @@ function output(): Control {
       status.replaceChildren(t('copy.manual'));
     }
   };
-  const reset = () => {
-    const before = config;
-    config = defaultConfig();
+  /** Replaces all settings and offers one step back. */
+  const replace = (next: SiteConfig, message: string) => {
+    const before = { config, occasion: view.occasion, ownStyle: view.ownStyle };
+    config = next;
     view.ownStyle = false;
+    if (config.fixedOccasion) view.occasion = config.fixedOccasion;
     change(() => {});
     const undo = () => {
-      config = before;
+      config = before.config;
+      view.occasion = before.occasion;
+      view.ownStyle = before.ownStyle;
       change(() => {});
-      status.replaceChildren();
       resetButton.focus();
     };
-    status.replaceChildren(t('reset.done'), ' ', h('button', { type: 'button', class: 'quiet', onclick: undo }, t('undo')));
+    status.replaceChildren(message, ' ', h('button', { type: 'button', class: 'quiet', onclick: undo }, t('undo')));
+    dropUndo = () => status.replaceChildren();
   };
-  const paste = pasteDialog(() => status.replaceChildren(t('paste.done')));
-  const resetButton = h('button', { type: 'button', onclick: reset }, t('reset'));
+  const paste = pasteDialog((opened) => replace(opened, t('paste.done')));
+  const resetButton = h('button', { type: 'button', onclick: () => replace(defaultConfig(), t('reset.done')) }, t('reset'));
 
   return {
     element: h(

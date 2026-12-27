@@ -218,6 +218,83 @@ test('FR-020: a dialog sits above the decoration and can be used', async ({ page
   await expect(page.locator('#cart')).toBeHidden();
 });
 
+test('FR-020: a menu below the default order can be raised above the decoration', async ({ page }) => {
+  await page.route(SITE, async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text())
+      .replace('src="/package/auto.js"', 'src="/package/auto.js" data-z-index="7"')
+      .replace('<body>', '<body><div id="menu" style="position:fixed;inset:0 0 auto;height:60px;z-index:50">Menu</div>');
+    await route.fulfill({ response, body: html });
+  });
+  await visit(page);
+  await expect(decor(page).pieces()).not.toHaveCount(0);
+  // Let the decoration catch the pointer for a moment, so the browser reports what is on top.
+  const top = await decor(page).host.evaluate((host) => {
+    host.shadowRoot!.querySelector<HTMLElement>('.layer')!.style.pointerEvents = 'auto';
+    const at = (y: number) => document.elementFromPoint(600, y);
+    return { menu: at(20)?.id, below: at(300) === host };
+  });
+  expect(top).toEqual({ menu: 'menu', below: true });
+});
+
+for (const [name, css] of Object.entries({
+  'hides empty elements': 'div:empty { display: none }',
+  'positions every block': 'body > div { position: relative; transform: translateX(50px); opacity: 0.1 }',
+  'centres every block': 'body > div { max-width: 700px; margin: 0 auto; padding: 40px }',
+})) {
+  test(`FR-013: a website whose style ${name} does not disturb the decoration`, async ({ page }) => {
+    await page.route('**/style.css', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()) + css });
+    });
+    await visit(page);
+    await expect(decor(page).button).toBeVisible();
+    await expect(decor(page).host).toHaveCSS('opacity', '1');
+    const [box, size] = [await decor(page).host.boundingBox(), page.viewportSize()!];
+    expect(box!.x).toBe(0);
+    expect(box!.y).toBe(0);
+    // The scrollbar may take some of the width.
+    expect(box!.width).toBeGreaterThan(size.width - 20);
+    expect(box!.height).toBe(size.height);
+  });
+}
+
+test('FR-024: a website style cannot bring a hidden decoration back', async ({ page }) => {
+  await page.route('**/style.css', (route) => route.fulfill({ contentType: 'text/css', body: 'div { display: flex }' }));
+  await visit(page, { config: withStyle({ motion: false, frame: false }) });
+  await expect(decor(page).host).toHaveCount(1);
+  await expect(decor(page).host).toHaveCSS('display', 'none');
+});
+
+test('FR-021: the speed setting changes how fast the pieces fall', async ({ page }) => {
+  // With one fixed number all pieces follow the same path, so their common position can be measured.
+  await page.addInitScript(() => (Math.random = () => 0.4));
+  const fallen = async (speed: string) => {
+    await page.unrouteAll();
+    await visit(page, { config: withStyle({ speed, frame: false, opacity: 100 }) });
+    await expect(decor(page).canvas).toHaveCount(1);
+    return decor(page).canvas.evaluate(async (element) => {
+      const canvas = element as HTMLCanvasElement;
+      const position = () => {
+        const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+        let [sum, weight] = [0, 0];
+        for (let i = 3; i < data.length; i += 4) {
+          sum += data[i]! * Math.floor(i / 4 / canvas.width);
+          weight += data[i]!;
+        }
+        return sum / weight;
+      };
+      const time = () => document.timeline.currentTime as number;
+      const [from, start] = [position(), time()];
+      while (time() - start < 800) await new Promise(requestAnimationFrame);
+      return ((position() - from) / (time() - start)) * 1000;
+    });
+  };
+  const [slow, fast] = [await fallen('slow'), await fallen('fast')];
+  expect(slow).toBeGreaterThan(0);
+  expect(fast).toBeGreaterThan(slow * 2);
+});
+
 test('FR-021: every motion setting changes the picture', async ({ page }) => {
   const count = async (style: object, id: string = 'christmas') => {
     await page.unrouteAll();

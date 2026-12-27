@@ -34,6 +34,6 @@ Lần đo đầu chỉ đạt khoảng 2:1. Đã sửa: hạt trên vùng nội 
 
 ## Chưa bao gồm
 
-- Chữ nằm dưới **viền** khi cuộn trang: viền trên che một phần chữ ở mép trên. Phép đo ở NFR-010 chỉ tính hạt bay.
+- Chữ nằm dưới **viền**: phép đo ở NFR-010 chỉ tính hạt bay. Trang mẫu chừa sẵn khoảng trống ở đầu trang; website có menu sát mép trên sẽ bị viền mặc định đè lên một phần.
 - Điện thoại thật, trình đọc màn hình thật.
 - Website có chữ vốn đã nhạt màu, hoặc cấu hình rõ hơn mặc định.

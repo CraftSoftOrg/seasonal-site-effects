@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "git+https://github.com/CraftSoftOrg/seasonal-site-effects.git", "directory": "packages/core" },
   "type": "module",
   "files": ["dist"],
   "exports": {

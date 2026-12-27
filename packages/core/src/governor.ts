@@ -12,6 +12,7 @@ export class FrameGovernor {
   private frames = 0;
   // The first window after a (re)start is full of page work that says nothing about the effect.
   private warmingUp = true;
+  private wasSlow = false;
 
   /** Feed one frame duration in ms. */
   record(frameMs: number): void {
@@ -19,7 +20,10 @@ export class FrameGovernor {
     this.frames += 1;
     if (this.elapsed < WINDOW_MS) return;
     const fps = (this.frames * 1000) / this.elapsed;
-    if (!this.warmingUp && fps < TARGET_FPS - TOLERANCE_FPS) this.scale = Math.max(MIN_SCALE, this.scale * REDUCTION);
+    const isSlow = !this.warmingUp && fps < TARGET_FPS - TOLERANCE_FPS;
+    // One slow window can be a single long task of the website; two in a row are the device.
+    if (isSlow && this.wasSlow) this.scale = Math.max(MIN_SCALE, this.scale * REDUCTION);
+    this.wasSlow = isSlow;
     this.warmingUp = false;
     this.elapsed = 0;
     this.frames = 0;
@@ -29,6 +33,7 @@ export class FrameGovernor {
   reset(): void {
     this.elapsed = 0;
     this.frames = 0;
+    this.wasSlow = false;
     this.warmingUp = true;
   }
 }

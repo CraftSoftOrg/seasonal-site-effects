@@ -35,7 +35,8 @@ export function findOccasion(
   for (const occasion of occasions) {
     const settings = config.occasions[occasion.id];
     if (!settings?.enabled) continue;
-    if (!occasion.date(year)) warn(`no date for "${occasion.id}" in ${year}, please upgrade the package`);
+    // Only the end of the table calls for an upgrade; the years before it are over.
+    if (!occasion.date(year) && !occasion.date(year + 1)) warn(`no date for "${occasion.id}" in ${year}, please upgrade the package`);
     // Neighbouring years matter when a period crosses New Year.
     for (const candidate of [year - 1, year, year + 1]) {
       const period = periodDays(occasion, candidate, settings);

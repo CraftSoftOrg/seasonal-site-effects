@@ -9,6 +9,7 @@ import './preview.css';
 let decoration: Decoration | null = null;
 let shownOccasion: string | null = null;
 let shownPage = '';
+let turnedOff = false;
 
 function samplePage(language: Language): HTMLElement {
   const t = translator(language);
@@ -35,7 +36,9 @@ function showPage({ background, image, language }: PreviewMessage): void {
 }
 
 function showDecoration({ config, occasion }: PreviewMessage): void {
-  if (occasion !== shownOccasion) {
+  // Trying the visitor button must not leave later changes invisible.
+  if (occasion !== shownOccasion || turnedOff) {
+    turnedOff = false;
     decoration?.destroy();
     decoration = null;
     shownOccasion = occasion;
@@ -44,7 +47,14 @@ function showDecoration({ config, occasion }: PreviewMessage): void {
   if (!found) return;
   const style = styleFor(config, found.id);
   if (decoration) decoration.update(style, config.visitorToggle);
-  else decoration = new Decoration({ occasion: found, style, toggle: config.visitorToggle });
+  else {
+    decoration = new Decoration({
+      occasion: found,
+      style,
+      toggle: config.visitorToggle,
+      onToggle: (off) => (turnedOff = off),
+    });
+  }
 }
 
 addEventListener('message', (event: MessageEvent<PreviewMessage>) => {
