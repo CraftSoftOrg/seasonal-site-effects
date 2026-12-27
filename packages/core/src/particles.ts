@@ -1,7 +1,7 @@
 import type { Style } from './config.js';
 import { FrameGovernor } from './governor.js';
 import type { ParticleArt } from './occasions/index.js';
-import { particleCount, spreadX, visibility } from './placement.js';
+import { NARROW_WIDTH, particleCount, spreadX, visibility } from './placement.js';
 
 const MAX_PIXEL_RATIO = 2;
 const SPRITE_PIXELS = 128;
@@ -155,7 +155,8 @@ export class ParticleField {
 
       const wave = Math.sin(particle.phase * TURN);
       const x = spreadX(particle.spread, style.area, style.edgeWidth) + (wave * between(art.sway, particle.depth)) / width;
-      const alpha = visibility(x, particle.y, style.area, style.edgeWidth) * (1 - art.twinkle * (0.5 + 0.5 * wave));
+      const shown = visibility(x, particle.y, style.area, style.edgeWidth, width < NARROW_WIDTH);
+      const alpha = shown * (1 - art.twinkle * (0.5 + 0.5 * wave));
       if (alpha <= 0.01) continue;
 
       const size = between(art.size, particle.depth) * SIZE[style.size];
@@ -163,8 +164,15 @@ export class ParticleField {
       const turned = art.flip ? 0.25 + 0.75 * Math.abs(Math.cos(particle.phase * TURN * 0.7)) : 1;
       const cos = Math.cos(angle) * ratio;
       const sin = Math.sin(angle) * ratio;
-      context.globalAlpha = alpha;
       context.setTransform(cos * turned, sin * turned, -sin, cos, x * width * ratio, particle.y * height * ratio);
+      if (shown < 1) {
+        // Replace what is already there instead of adding to it, so overlapping pieces never hide text more than one.
+        context.globalCompositeOperation = 'destination-out';
+        context.globalAlpha = 1;
+        context.drawImage(particle.sprite, -size / 2, -size / 2, size, size);
+        context.globalCompositeOperation = 'source-over';
+      }
+      context.globalAlpha = alpha;
       context.drawImage(particle.sprite, -size / 2, -size / 2, size, size);
     }
   }

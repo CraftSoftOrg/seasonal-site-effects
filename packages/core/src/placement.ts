@@ -2,9 +2,19 @@ import type { Style } from './config.js';
 
 /** Width of each side strip when the whole screen is used; the middle 60% is what people read. */
 const SIDE = 0.2;
-/** Density and opacity of the middle, compared with the sides. */
-export const MIDDLE = 0.38;
-const FADE_START = 0.14;
+/** Density of the middle, compared with the sides. */
+const MIDDLE = 0.38;
+/**
+ * Opacity over the content, compared with the page margins. With the default opacity this keeps the contrast of
+ * ordinary links above 4.5:1; e2e/readability.spec.ts measures it.
+ */
+const OVER_CONTENT = 0.28;
+/** `margin`: where the empty page margin ends, as a share of the width. `middle`: opacity in the middle 60%. */
+const ZONES = { wide: { margin: 0.1, middle: 0.25 }, narrow: { margin: 0.03, middle: 0.17 } };
+const MIDDLE_FADE = 0.03;
+
+/** Screens narrower than this count as phones. */
+export const NARROW_WIDTH = 768;
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -19,7 +29,7 @@ export function spreadX(random: number, area: Style['area'], edgeWidth: number):
 }
 
 /** Opacity (0 to 1) of a particle at a position given as shares of the width and height. */
-export function visibility(x: number, y: number, area: Style['area'], edgeWidth: number): number {
+export function visibility(x: number, y: number, area: Style['area'], edgeWidth: number, narrow: boolean): number {
   const fromSide = Math.min(x, 1 - x);
   if (area === 'edge') {
     const band = edgeWidth / 100;
@@ -27,7 +37,11 @@ export function visibility(x: number, y: number, area: Style['area'], edgeWidth:
     // Fades out before the inner border, so nothing is cut in half.
     return clamp((1 - depth) / 0.25);
   }
-  return 1 - (1 - MIDDLE) * clamp((fromSide - FADE_START) / (SIDE - FADE_START));
+  const { margin, middle } = narrow ? ZONES.narrow : ZONES.wide;
+  const fadeStart = margin / 3;
+  const overContent = clamp((fromSide - fadeStart) / (margin - fadeStart));
+  const inMiddle = clamp((fromSide - (SIDE - MIDDLE_FADE)) / MIDDLE_FADE);
+  return 1 - (1 - OVER_CONTENT) * overContent - (OVER_CONTENT - middle) * inMiddle;
 }
 
 const AREA_PER_PARTICLE = 24_000;

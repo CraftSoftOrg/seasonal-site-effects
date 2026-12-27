@@ -1,11 +1,11 @@
 import type { Style, VisitorToggle } from './config.js';
 import type { FramePiece, Occasion } from './occasions/index.js';
 import { ParticleField, loadSprites, svgUrl } from './particles.js';
+import { NARROW_WIDTH } from './placement.js';
 import { createToggleButton } from './toggle-button.js';
 
 export const DEFAULT_Z_INDEX = 1000;
-/** Screens narrower than 768 px count as phones. */
-const NARROW = '(max-width: 767.98px)';
+const NARROW = `(max-width: ${NARROW_WIDTH - 0.02}px)`;
 const NARROW_FRAME_SCALE = 0.45;
 const CSS = `
 :host { all: initial; position: fixed; inset: 0; pointer-events: none; }

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { ART_LIMIT, SIZE_LIMIT, findRuntimeDependencies, groupSizes } from './package-rules.mjs';
+import { ART_LIMIT, SIZE_LIMIT, findRuntimeDependencies, groupSizes, findReleaseProblems } from './package-rules.mjs';
 
 describe('package rules', () => {
   it('adds up all code files', () => {
@@ -25,5 +25,15 @@ describe('package rules', () => {
   it('allows development dependencies only', () => {
     expect(findRuntimeDependencies({ devDependencies: { vite: '1' } })).toEqual([]);
     expect(findRuntimeDependencies({ dependencies: { a: '1' }, peerDependencies: { b: '1' } })).toEqual(['a', 'b']);
+  });
+});
+
+describe('findReleaseProblems', () => {
+  const ready = { version: '1.0.0', license: 'MIT' };
+  it('accepts a public package with a licence and a matching tag', () => {
+    expect(findReleaseProblems(ready, 'v1.0.0')).toEqual([]);
+  });
+  it('refuses a private package, a missing licence and another version', () => {
+    expect(findReleaseProblems({ version: '1.0.0', private: true, license: 'UNLICENSED' }, 'v1.0.1')).toHaveLength(3);
   });
 });

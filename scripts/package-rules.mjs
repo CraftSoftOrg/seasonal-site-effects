@@ -30,3 +30,12 @@ export function findRuntimeDependencies(manifest) {
     Object.keys(manifest[field] ?? {}),
   );
 }
+
+/** Reasons why a tag must not be released. */
+export function findReleaseProblems(manifest, tag) {
+  const problems = [];
+  if (manifest.private) problems.push('The package is still private');
+  if (!manifest.license || manifest.license === 'UNLICENSED') problems.push('The package has no licence');
+  if (tag !== `v${manifest.version}`) problems.push(`Tag ${tag} does not match version ${manifest.version}`);
+  return problems;
+}

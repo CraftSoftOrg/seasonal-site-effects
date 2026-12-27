@@ -15,8 +15,8 @@ describe('placement on the whole screen', () => {
     expect(inside / outside).toBeLessThanOrEqual(0.5);
   });
 
-  it('makes the middle 60% at most half as clear as the sides', () => {
-    const clear = (test: (x: number) => boolean) => average(samples.filter(test).map((x) => visibility(x, 0.5, 'full', 15)));
+  it.each([['computer', false], ['phone', true]])('makes the middle 60%% at most half as clear as the sides on a %s', (_name, narrow) => {
+    const clear = (test: (x: number) => boolean) => average(samples.filter(test).map((x) => visibility(x, 0.5, 'full', 15, narrow)));
     expect(clear(middle) / clear((x) => !middle(x))).toBeLessThanOrEqual(0.5);
   });
 
@@ -28,10 +28,10 @@ describe('placement on the whole screen', () => {
 
 describe('placement on the edges', () => {
   it('draws nothing inside the strip', () => {
-    for (const x of [0.16, 0.5, 0.84]) for (const y of [0.16, 0.5, 0.84]) expect(visibility(x, y, 'edge', 15)).toBe(0);
+    for (const x of [0.16, 0.5, 0.84]) for (const y of [0.16, 0.5, 0.84]) expect(visibility(x, y, 'edge', 15, false)).toBe(0);
   });
   it('draws on all four sides', () => {
-    for (const [x, y] of [[0.02, 0.5], [0.98, 0.5], [0.5, 0.02], [0.5, 0.98]] as const) expect(visibility(x, y, 'edge', 15)).toBe(1);
+    for (const [x, y] of [[0.02, 0.5], [0.98, 0.5], [0.5, 0.02], [0.5, 0.98]] as const) expect(visibility(x, y, 'edge', 15, false)).toBe(1);
   });
 });
 
