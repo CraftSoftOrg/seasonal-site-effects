@@ -70,11 +70,13 @@ for (const id of OCCASIONS) {
       const canvas = document.querySelector('[data-seasonal-decor]')!.shadowRoot!.querySelector('canvas')!;
       // Average brightness of squares of about 64 px, on a white and on a black page.
       // Halving step by step averages every pixel; shrinking at once would skip most of them in some browsers.
-      const steps = [2, 4, 8, 16, 32, 64].map((by) => {
+      // The canvas has more pixels than the page on a sharp screen; one more halving keeps the squares the same size there.
+      const sizes = [2, 4, 8, 16, 32, 64, 128].filter((by) => by <= 64 * devicePixelRatio);
+      const steps = sizes.map((by) => {
         const step = document.createElement('canvas');
         step.width = Math.ceil(canvas.width / by);
         step.height = Math.ceil(canvas.height / by);
-        return step.getContext('2d', { willReadFrequently: by === 64 })!;
+        return step.getContext('2d', { willReadFrequently: by === sizes.at(-1) })!;
       });
       const small = steps.at(-1)!.canvas;
       const context = steps.at(-1)!;

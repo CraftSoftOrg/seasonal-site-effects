@@ -27,17 +27,17 @@ Lần đo đầu chỉ đạt khoảng 2:1. Đã sửa: hạt trên vùng nội 
 
 ## Nhấp nháy (NFR-011, tối đa 3 lần mỗi giây)
 
-Đo ở mức mạnh nhất: rõ 100%, nhiều, nhanh, lớn; trên nền trắng và nền đen, từng ô 64 px.
+Đo ở mức mạnh nhất: rõ 100%, nhiều, nhanh, lớn; trên nền trắng và nền đen, từng ô 64 px của trang (cả trên màn hình nét gấp đôi). Hạt bay ngẫu nhiên nên số có thể lệch 1; mùa Thu đo 60 lần, cao nhất là 3.
 
 | Dịp | Chromium | Firefox | WebKit |
 |---|---|---|---|
-| Tết | 1 | 1 | 2 |
-| Trung thu | 0 | 0 | 1 |
-| Noel | 1 | 0 | 1 |
-| Xuân | 0 | 0 | 2 |
-| Hạ | 0 | 0 | 1 |
-| Thu | 2 | 2 | 3 |
-| Đông | 1 | 0 | 2 |
+| Tết | 2 | 1 | 1 |
+| Trung thu | 0 | 0 | 0 |
+| Noel | 1 | 0 | 0 |
+| Xuân | 1 | 0 | 1 |
+| Hạ | 0 | 0 | 0 |
+| Thu | 3 | 2 | 2 |
+| Đông | 1 | 0 | 1 |
 
 ## Bàn phím (NFR-012)
 
