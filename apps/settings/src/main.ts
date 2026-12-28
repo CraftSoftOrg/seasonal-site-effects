@@ -22,7 +22,7 @@ import { choice, color, days, field as input, several, slider, toggle, type Cont
 import { h } from './dom.js';
 import { LANGUAGES, formatDate, translator, type Language, type TextKey, type Translate } from './i18n.js';
 import type { Background, PreviewMessage } from './preview-message.js';
-import { loadDraft, openText, readingWarnings, saveDraft, toText } from './settings.js';
+import { faintNotices, loadDraft, openText, readingWarnings, saveDraft, toText } from './settings.js';
 import './style.css';
 
 const DEVICES = { desktop: { width: 1280, height: 800 }, phone: { width: 375, height: 720 } } as const;
@@ -337,6 +337,9 @@ function lookGroup(): Control {
   );
 }
 
+/** The color to come back to after comparing with the color of the occasion. Forgotten when other settings are opened. */
+const ownColors = new WeakMap<Notice, string>();
+
 /** The owner's message for the selected occasion. */
 function noticeGroup(): Control {
   const notice = () => settingsOf(view.occasion).notice;
@@ -402,8 +405,11 @@ function noticeGroup(): Control {
         t('message.color'),
         [['occasion', t('message.color.occasion')], ['own', t('message.color.own')]],
         () => (notice().color ? 'own' : 'occasion'),
-        // Starts from the color that is showing, so nothing jumps.
-        (value) => set({ color: value === 'own' ? selected().color : '' }),
+        (value) => {
+          if (value === 'own') return set({ color: ownColors.get(notice()) ?? selected().color });
+          ownColors.set(notice(), notice().color);
+          set({ color: '' });
+        },
       ),
       hasText,
     ),
@@ -651,6 +657,8 @@ function output(): Control {
     refresh: () => {
       text.value = toText(config);
       const reasons = readingWarnings(config).map((reason) => t(`warning.${reason}`));
+      const faint = faintNotices(config, localDate(now)).map(occasionName);
+      if (faint.length) reasons.push(t('warning.notice', { occasions: faint.join(', ') }));
       const message = reasons.length ? t('warning', { reasons: reasons.join(', ') }) : '';
       if (warning.textContent !== message) warning.textContent = message;
     },

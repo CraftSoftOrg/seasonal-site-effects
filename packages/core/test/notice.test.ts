@@ -100,6 +100,18 @@ describe('noticeInk', () => {
     expect(noticeInk('#000000', 100)).toEqual({ ink: '#fff', contrast: 21 });
     expect(noticeInk('#ffffff', 100)).toEqual({ ink: '#000', contrast: 21 });
   });
+  // Calculated separately with the WCAG formula.
+  it.each([
+    ['#b3202a', 100, '#fff', 6.65],
+    ['#b3202a', 40, '#fff', 2.06],
+    ['#ffee99', 40, '#000', 3.28],
+    ['#0000ff', 100, '#fff', 8.59],
+    ['#ff0000', 100, '#000', 5.25],
+  ])('%s at %i%% has %s words with contrast %f', (color, opacity, ink, contrast) => {
+    const result = noticeInk(color, opacity);
+    expect(result.ink).toBe(ink);
+    expect(result.contrast).toBeCloseTo(contrast, 2);
+  });
   it('is readable on every solid color', () => {
     const levels = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, '0'));
     const worst = Math.min(...levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => noticeInk(`#${r}${g}${b}`, 100).contrast))));

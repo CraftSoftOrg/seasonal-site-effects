@@ -116,7 +116,7 @@
   "warning": "Chữ trên website có thể khó đọc: {reasons}.",
   "warning.opacity": "độ rõ trên 80%",
   "warning.density": "nhiều hạt bay trên toàn màn hình",
-  "warning.notice": "nền khung thông báo quá trong",
+  "warning.notice": "nền khung thông báo quá trong ({occasions})",
   "copy": "Chép cấu hình",
   "copied": "Đã chép. Dán vào website theo các bước bên dưới.",
   "copy.manual": "Trình duyệt không cho chép tự động. Nội dung đã được bôi đen, hãy nhấn Ctrl+C hoặc giữ để chép.",

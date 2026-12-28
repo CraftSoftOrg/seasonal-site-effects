@@ -54,7 +54,7 @@ export function openText(text: string): Opened {
   return issues.length ? { problem: 'issues', issues } : { config };
 }
 
-export type Warning = 'opacity' | 'density' | 'notice';
+export type Warning = 'opacity' | 'density';
 
 /** Settings that make text hard to read, looking at the shared style and at every occasion. */
 export function readingWarnings(config: SiteConfig): Warning[] {
@@ -62,12 +62,16 @@ export function readingWarnings(config: SiteConfig): Warning[] {
   const warnings: Warning[] = [];
   if (styles.some(({ opacity }) => opacity > 80)) warnings.push('opacity');
   if (styles.some(({ motion, area, density }) => motion && area === 'full' && density === 'high')) warnings.push('density');
-  const faint = OCCASIONS.some(({ id, color }) => {
-    const { notice } = config.occasions[id]!;
-    return notice.text !== '' && noticeInk(notice.color || color, notice.opacity).contrast < 4.5;
-  });
-  if (faint) warnings.push('notice');
   return warnings;
+}
+
+/** The occasions whose notice may be hard to read, leaving out notices that are over. `today` is YYYY-MM-DD. */
+export function faintNotices(config: SiteConfig, today: string): string[] {
+  return OCCASIONS.filter(({ id, color }) => {
+    const { notice } = config.occasions[id]!;
+    if (notice.text === '' || (notice.until !== '' && notice.until < today)) return false;
+    return noticeInk(notice.color || color, notice.opacity).contrast < 4.5;
+  }).map(({ id }) => id);
 }
 
 export interface Draft {

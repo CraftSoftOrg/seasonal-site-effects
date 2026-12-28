@@ -267,7 +267,16 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
   await pick(page, vi['message.textSize']!, vi['size.large']!);
   await expect(notice).toHaveCSS('font-size', '18px');
 
-  const warning = page.getByText(vi['warning.notice']!);
+  // Next to the visitor button, and back in the corner without it.
+  const inset = () => notice.evaluate((bar) => getComputedStyle(bar).right);
+  await expect.poll(inset).toBe('58px');
+  await page.getByRole('switch', { name: vi.visible }).click();
+  await expect.poll(inset).toBe('12px');
+  await page.getByRole('switch', { name: vi.visible }).click();
+  await pick(page, vi.corner!, vi['corner.top-left']!);
+  await expect.poll(inset).toBe('12px');
+
+  const warning = page.getByText('nền khung thông báo quá trong (Tết)');
   await expect(warning).toHaveCount(0);
   await strength.fill('40');
   await expect(warning).toBeVisible();
@@ -279,6 +288,8 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
   await pick(page, vi['message.color']!, vi['message.color.occasion']!);
   await expect(notice).toHaveCSS('background-color', 'rgb(179, 32, 42)');
   expect((await settings(page)).occasions.tet.notice.color).toBe('');
+  await pick(page, vi['message.color']!, vi['message.color.own']!);
+  await expect(picker).toHaveValue('#ffee99');
   expect((await settings(page)).occasions.christmas.notice).toBeUndefined();
 });
 

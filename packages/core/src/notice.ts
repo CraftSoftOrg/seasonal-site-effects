@@ -103,7 +103,9 @@ export class NoticeBar {
     style.backgroundColor = `rgb(${rgb(color).join(' ')} / ${opacity}%)`;
     style.color = ink;
     // Keeps the words readable on whatever shows through.
-    style.textShadow = opacity < 100 ? Array(3).fill(`0 0 3px ${ink === '#fff' ? '#000' : '#fff'}`).join() : '';
+    const halo = opacity === 100 ? 'transparent' : ink === '#fff' ? '#000' : '#fff';
+    style.setProperty('--halo', halo);
+    style.textShadow = opacity < 100 ? Array(3).fill(`0 0 3px ${halo}`).join() : '';
     this.refresh();
   }
 

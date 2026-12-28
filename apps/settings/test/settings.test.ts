@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultConfig, readConfig } from '../../../packages/core/src/settings.js';
 import en from '../src/en.json' with { type: 'json' };
 import { formatDate, translator } from '../src/i18n.js';
-import { openText, readingWarnings, toText } from '../src/settings.js';
+import { faintNotices, openText, readingWarnings, toText } from '../src/settings.js';
 import vi from '../src/vi.json' with { type: 'json' };
 
 const config = (input: object) => readConfig({ version: 1, ...input }).config;
@@ -72,9 +72,11 @@ describe('readingWarnings', () => {
   });
 });
 
-it('warns about a notice that may be hard to read, only when it says something', () => {
-  const warnings = (notice: object) => readingWarnings(config({ occasions: { tet: { notice } } }));
-  expect(warnings({ text: 'Hi', opacity: 40 })).toEqual(['notice']);
-  expect(warnings({ text: 'Hi' })).toEqual([]);
-  expect(warnings({ opacity: 40 })).toEqual([]);
+it('names the notices that may be hard to read, only when they say something and are not over', () => {
+  const faint = (notice: object) => faintNotices(config({ occasions: { tet: { notice }, christmas: { notice: { text: 'Hi' } } } }), '2027-02-01');
+  expect(faint({ text: 'Hi', opacity: 40 })).toEqual(['tet']);
+  expect(faint({ text: 'Hi', opacity: 40, until: '2027-02-01' })).toEqual(['tet']);
+  expect(faint({ text: 'Hi', opacity: 40, until: '2027-01-31' })).toEqual([]);
+  expect(faint({ text: 'Hi' })).toEqual([]);
+  expect(faint({ opacity: 40 })).toEqual([]);
 });

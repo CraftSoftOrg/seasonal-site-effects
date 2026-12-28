@@ -116,7 +116,7 @@
   "warning": "Text on the website may be hard to read: {reasons}.",
   "warning.opacity": "visibility above 80%",
   "warning.density": "many pieces across the whole screen",
-  "warning.notice": "a see-through notice background",
+  "warning.notice": "a see-through notice background ({occasions})",
   "copy": "Copy settings",
   "copied": "Copied. Paste them into your website with the steps below.",
   "copy.manual": "The browser does not allow copying. The text is selected: press Ctrl+C, or hold to copy.",

@@ -150,6 +150,8 @@ test('FR-054: color, strength and text size are shown, and the words turn black 
   await visit(page, { date: '2027-02-01', config: tet({ color: '#ffee99', opacity: 70, textSize: 'large' }) });
   await expect(decor(page).notice).toBeVisible();
   expect(await look()).toEqual({ backgroundColor: 'rgba(255, 238, 153, 0.7)', color: 'rgb(0, 0, 0)', fontSize: '18px', shadow: true, opacity: '1' });
+  // Browsers do not hand this down to buttons by themselves.
+  await expect(decor(page).notice.getByRole('button')).not.toHaveCSS('text-shadow', 'none');
 
   // A config from before these settings, and one with a bad color.
   for (const values of [{}, { color: 'red;position:static' }]) {

@@ -56,10 +56,10 @@ button:focus-visible { outline: 3px solid #1a5fd0; outline-offset: 2px; }
 .notice b { margin-left: 8px; white-space: nowrap; }
 .notice button {
   flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
-  font: 22px/1 system-ui, sans-serif; color: inherit; background: none;
+  font: 22px/1 system-ui, sans-serif; color: inherit; background: none; text-shadow: inherit;
 }
 .notice button:hover { background: #8886; }
-.notice button:focus-visible { outline-color: currentColor; outline-offset: -3px; }
+.notice button:focus-visible { outline-color: currentColor; outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--halo); }
 @media print { :host { display: none !important; } }
 `;
 
