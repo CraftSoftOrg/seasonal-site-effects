@@ -455,6 +455,13 @@ test('FR-057: banner and decoration are two separate parts', async ({ page, brow
     await expect(decoration).toBeFocused();
     await expect(decoration).toHaveAttribute('aria-selected', 'true');
   }
+  // Each part opens at its top.
+  await banner.click();
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  await decoration.click();
+  await page.locator('.panel').evaluate((panel) => (panel.scrollTop = 500));
+  await banner.click();
+  expect(await page.locator('.panel').evaluate((panel) => panel.scrollTop)).toBe(0);
 });
 
 test('FR-057: the banner for any time is written, previewed and copied', async ({ page }) => {
@@ -484,7 +491,8 @@ test('FR-057: the banner for any time is written, previewed and copied', async (
   await pick(page, vi['banner.when']!, 'Noel');
   await expect(page.getByLabel(vi['message.text']!, { exact: true })).toHaveValue('');
   await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'christmas');
-  await expect(page.getByText('Noel chưa có banner riêng')).toBeVisible();
+  // The banner for any time is over by then.
+  await expect(page.getByText('chưa có banner riêng')).toHaveCount(0);
   await page.getByLabel(vi['message.text']!, { exact: true }).fill('Noel sale');
   await expect(notice.locator('span')).toHaveText('Noel sale');
   await pick(page, vi['banner.when']!, vi['banner.always']!);
@@ -497,7 +505,7 @@ test('FR-057: the page says when the banner of an occasion does not show, and wo
   const notice = shown(page).locator('.notice');
   await openBanner(page, 'Mùa hạ');
   await page.getByLabel(vi['message.text']!, { exact: true }).fill('Summer');
-  await expect(page.getByText('Website đang không hiện Mùa hạ')).toBeVisible();
+  await expect(page.getByText('Mùa hạ đang tắt nên website không hiện banner riêng này.')).toBeVisible();
   await expect(notice).toBeVisible();
   // Looking at another banner is not a change to the decoration.
   await openPart(page, 'decoration');
@@ -513,4 +521,12 @@ test('FR-057: the page says when the banner of an occasion does not show, and wo
   await expect(shown(page).locator('.piece')).toHaveCount(0);
   await openPart(page, 'decoration');
   await expect(notice).toBeVisible();
+
+  // Beside the banner, the preview has no decoration that is off.
+  await pick(page, vi.mode!, vi['mode.auto']!);
+  await page.getByRole('button', { name: /Hạ/ }).click();
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'summer');
+  await openPart(page, 'banner');
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', '');
+  await expect(notice.locator('span')).toHaveText('Sale');
 });

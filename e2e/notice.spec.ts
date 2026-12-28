@@ -210,6 +210,17 @@ test.describe('FR-056: a banner for any time', () => {
     await page.reload();
     await expect(decor(page).pieces('top')).not.toHaveCount(0);
     await expect(decor(page).notice).toBeHidden();
+    // After Tet the other one shows. Once that is closed too, neither comes back.
+    await page.clock.setFixedTime(new Date('2027-05-01T10:00:00'));
+    await page.reload();
+    await expect(words(page)).toHaveText('Free delivery');
+    await decor(page).notice.getByRole('button').click();
+    for (const date of ['2027-05-01', '2027-02-01']) {
+      await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
+      await page.reload();
+      await expect(decor(page).host).toHaveCount(1);
+      await expect(decor(page).notice).toBeHidden();
+    }
   });
 
   test('appears at midnight on its first day, and closing it leaves nothing', async ({ page }) => {

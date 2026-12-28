@@ -19,18 +19,21 @@ export function saveTurnedOff(off: boolean): void {
   }
 }
 
-/** Stored until the tab is closed: the notice the visitor closed. A different notice shows again. */
-export function isNoticeClosed(text: string): boolean {
+/** Stored until the tab is closed: the words of every notice the visitor closed. A different notice shows again. */
+function closedNotices(): string[] {
   try {
-    return sessionStorage.getItem(CLOSED_KEY) === text;
+    const saved: unknown = JSON.parse(sessionStorage.getItem(CLOSED_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
   } catch {
-    return false;
+    return [];
   }
 }
 
+export const isNoticeClosed = (text: string): boolean => closedNotices().includes(text);
+
 export function saveNoticeClosed(text: string): void {
   try {
-    sessionStorage.setItem(CLOSED_KEY, text);
+    sessionStorage.setItem(CLOSED_KEY, JSON.stringify([...new Set([...closedNotices(), text])]));
   } catch {
     // Storage is blocked: the notice stays closed until the page is reloaded.
   }

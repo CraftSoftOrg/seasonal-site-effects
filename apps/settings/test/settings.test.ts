@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultConfig, readConfig } from '../../../packages/core/src/settings.js';
 import en from '../src/en.json' with { type: 'json' };
 import { formatDate, translator } from '../src/i18n.js';
-import { faintBanners, openText, readingWarnings, toText } from '../src/settings.js';
+import { bannerNotes, faintBanners, openText, readingWarnings, toText } from '../src/settings.js';
 import vi from '../src/vi.json' with { type: 'json' };
 
 const config = (input: object) => readConfig({ version: 1, ...input }).config;
@@ -81,4 +81,51 @@ it('names the notices that may be hard to read, only when they say something and
   expect(faint({ text: 'Hi' })).toEqual([]);
   expect(faint({ opacity: 40 })).toEqual([]);
   expect(faintBanners(config({ banner: { text: 'Hi', opacity: 40 } }), '2027-02-01')).toEqual(['always']);
+});
+
+describe('what the page says about a banner', () => {
+  const today = '2026-12-27';
+  const notes = (input: object, id: string, start?: string) => bannerNotes(config(input), id, today, () => start).map(({ key, occasions }) => [key, ...(occasions ?? [])].join(' '));
+  const banner = { text: 'Any' };
+  const own = (id: string, notice: object = {}, rest: object = {}) => ({ occasions: { [id]: { notice: { text: 'Own', ...notice }, ...rest } } });
+
+  it('says nothing when it simply shows', () => {
+    expect(notes({ banner }, 'always')).toEqual([]);
+    expect(notes({}, 'always')).toEqual([]);
+    expect(notes(own('tet'), 'tet', '2027-01-23')).toEqual([]);
+  });
+  it('knows the days of the banner for any time', () => {
+    expect(notes({ banner: { ...banner, from: '2026-12-28' } }, 'always')).toEqual(['banner.starts']);
+    expect(notes({ banner: { ...banner, until: '2026-12-26' } }, 'always')).toEqual(['banner.expired']);
+    expect(notes({ banner: { ...banner, from: '2027-02-02', until: '2027-02-01' } }, 'always')).toEqual(['banner.reversed']);
+  });
+  it('names only occasions that really replace it', () => {
+    expect(notes({ banner, ...own('tet') }, 'always')).toEqual(['banner.replaced tet']);
+    expect(notes({ banner, ...own('summer') }, 'always')).toEqual([]);
+    expect(notes({ banner, ...own('summer', {}, { enabled: true }) }, 'always')).toEqual(['banner.replaced summer']);
+    expect(notes({ banner, ...own('tet', { until: today }) }, 'always', '2026-12-20')).toEqual(['banner.replaced tet']);
+    expect(notes({ banner, ...own('tet', { until: '2027-01-10' }) }, 'always', '2027-01-23')).toEqual([]);
+    expect(notes({ banner, ...own('tet', { until: '2026-12-26' }) }, 'always')).toEqual([]);
+    expect(notes({ banner, mode: 'off', ...own('tet') }, 'always')).toEqual([]);
+    expect(notes({ banner, mode: 'fixed', fixedOccasion: 'tet', ...own('tet') }, 'always', '2027-01-23')).toEqual(['banner.hidden tet']);
+    expect(notes({ banner, mode: 'fixed', fixedOccasion: 'summer', ...own('tet') }, 'always')).toEqual([]);
+  });
+  it('does not promise a first day while another banner is always shown', () => {
+    const input = { banner: { ...banner, from: '2027-03-01' }, mode: 'fixed', fixedOccasion: 'tet', ...own('tet') };
+    expect(notes(input, 'always')).toEqual(['banner.hidden tet']);
+  });
+  it('says which banner an occasion without its own gets', () => {
+    expect(notes({ banner }, 'tet', '2027-01-23')).toEqual(['banner.fallback tet']);
+    expect(notes({ banner: { ...banner, from: '2027-01-10' } }, 'tet', '2027-01-23')).toEqual(['banner.fallback tet']);
+    expect(notes({ banner: { ...banner, from: '2027-03-01' } }, 'tet', '2027-01-23')).toEqual([]);
+    expect(notes({ banner: { ...banner, until: '2027-01-10' } }, 'tet', '2027-01-23')).toEqual([]);
+    expect(notes({}, 'tet', '2027-01-23')).toEqual([]);
+  });
+  it('says why the banner of an occasion does not show', () => {
+    expect(notes({ banner, ...own('tet', { until: '2026-12-26' }) }, 'tet', '2027-01-23')).toEqual(['banner.expired', 'banner.instead tet']);
+    expect(notes(own('tet', { until: '2027-01-10' }), 'tet', '2027-01-23')).toEqual(['banner.expiresFirst tet']);
+    expect(notes({ banner, ...own('summer') }, 'summer', '2027-06-01')).toEqual(['banner.notShowing.auto summer']);
+    expect(notes({ mode: 'fixed', fixedOccasion: 'tet', ...own('christmas') }, 'christmas')).toEqual(['banner.notShowing.fixed christmas']);
+    expect(notes({ mode: 'off', ...own('tet') }, 'tet')).toEqual(['banner.notShowing.off tet']);
+  });
 });

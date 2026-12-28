@@ -146,7 +146,8 @@ export function tabs<V extends string>(
   const element = h('div', { class: 'tabs', role: 'tablist', 'aria-label': label }, ...buttons);
   element.addEventListener('keydown', (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
+    // With a modifier it is a shortcut of the browser, such as going back.
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const next = (parts.findIndex(([value]) => value === read()) + step + parts.length) % parts.length;
     write(parts[next]![0]);

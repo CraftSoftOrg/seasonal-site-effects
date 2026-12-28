@@ -8,6 +8,7 @@ import {
   readConfig,
   styleFor,
   type ConfigIssue,
+  type Mode,
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
@@ -82,6 +83,59 @@ export function faintBanners(config: SiteConfig, today: string): BannerId[] {
       return noticeInk(banner.color || color, banner.opacity).contrast < 4.5;
     })
     .map(({ id }) => id);
+}
+
+/** Whether the website ever shows an occasion with these settings. */
+export function occasionShows({ mode, fixedOccasion, occasions }: SiteConfig, id: string): boolean {
+  return mode === 'auto' ? occasions[id]!.enabled : mode === 'fixed' && fixedOccasion === id;
+}
+
+export interface BannerNote {
+  key: `banner.${'expired' | 'reversed' | 'starts' | 'replaced' | 'hidden' | 'fallback' | 'instead' | 'expiresFirst'}` | `banner.notShowing.${Mode}`;
+  date?: string;
+  occasions?: string[];
+}
+
+/**
+ * When the website shows a banner, if that is not simply now.
+ * `startOf` gives the first day of the next time an occasion shows. Days are written as YYYY-MM-DD.
+ */
+export function bannerNotes(config: SiteConfig, id: BannerId, today: string, startOf: (id: string) => string | undefined): BannerNote[] {
+  const over = (until: string): boolean => until !== '' && until < today;
+  const { banner, occasions, mode } = config;
+  /** Today, or the day an occasion starts when that is later. */
+  const dayOf = (occasion: string): string => {
+    const start = mode === 'auto' ? startOf(occasion) : undefined;
+    return start && start > today ? start : today;
+  };
+  if (id === 'always') {
+    if (!banner.text) return [];
+    if (over(banner.until)) return [{ key: 'banner.expired', date: banner.until }];
+    if (banner.until && banner.from > banner.until) return [{ key: 'banner.reversed' }];
+    const own = OCCASIONS.map((occasion) => occasion.id).filter((other) => {
+      const { notice } = occasions[other]!;
+      return notice.text !== '' && (notice.until === '' || notice.until >= dayOf(other)) && occasionShows(config, other);
+    });
+    if (own.length && mode === 'fixed') return [{ key: 'banner.hidden', occasions: own }];
+    return [
+      ...(banner.from > today ? [{ key: 'banner.starts' as const, date: banner.from }] : []),
+      ...(own.length ? [{ key: 'banner.replaced' as const, occasions: own }] : []),
+    ];
+  }
+
+  const { notice } = occasions[id]!;
+  const names = { occasions: [id] };
+  const shows = occasionShows(config, id);
+  const day = dayOf(id);
+  const generalThen = shows && banner.text !== '' && banner.from <= day && (banner.until === '' || (banner.until >= day && banner.from <= banner.until));
+  const list: BannerNote[] = [];
+  if (notice.text && over(notice.until)) {
+    list.push({ key: 'banner.expired', date: notice.until });
+    if (generalThen) list.push({ key: 'banner.instead', ...names });
+  } else if (notice.text && shows && notice.until && notice.until < day) list.push({ key: 'banner.expiresFirst', date: notice.until, ...names });
+  else if (!notice.text && generalThen) list.push({ key: 'banner.fallback', ...names });
+  if (!shows) list.push({ key: `banner.notShowing.${mode}`, ...names });
+  return list;
 }
 
 export interface Draft {

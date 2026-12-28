@@ -230,7 +230,7 @@ export class Decoration {
     }
 
     // Kept while the decoration is off, so what was open is still open when it comes back.
-    if (style.bloom) this.reading ??= new ReadingProgress(this.openFurther);
+    if (style.bloom && this.occasion) this.reading ??= new ReadingProgress(this.openFurther);
     else if (this.reading) {
       this.reading.stop();
       this.reading = null;

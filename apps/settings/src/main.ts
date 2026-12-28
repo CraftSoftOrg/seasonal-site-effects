@@ -24,7 +24,7 @@ import { choice, color, days, field as input, several, slider, tabs, toggle, typ
 import { h } from './dom.js';
 import { LANGUAGES, formatDate, translator, type Language, type TextKey, type Translate } from './i18n.js';
 import type { Background, PreviewMessage } from './preview-message.js';
-import { faintBanners, loadDraft, openText, readingWarnings, saveDraft, toText, type BannerId } from './settings.js';
+import { bannerNotes, faintBanners, loadDraft, occasionShows, openText, readingWarnings, saveDraft, toText, type BannerId } from './settings.js';
 import './style.css';
 
 const DEVICES = { desktop: { width: 1280, height: 800 }, phone: { width: 375, height: 720 } } as const;
@@ -77,6 +77,8 @@ function previewedOccasion(): string | null {
   if (view.part === 'banner' && view.banner !== 'always') return view.banner;
   if (config.mode === 'off') return null;
   if (config.mode === 'fixed') return config.fixedOccasion ?? null;
+  // Beside a banner, only what the website shows.
+  if (view.part === 'banner' && !occasionShows(config, view.occasion)) return null;
   return view.occasion;
 }
 
@@ -499,32 +501,16 @@ function decorationNotes(): string[] {
   return list;
 }
 
-/** When the website shows the banner that is being edited, if that is not now or not at all. */
-function bannerNotes(): string[] {
-  const today = localDate(now);
-  const date = (isoDate: string) => ({ date: formatDate(isoDate, language) });
-  if (view.banner === 'always') {
-    const { text, from, until } = config.banner;
-    if (!text) return [];
-    if (until && until < today) return [t('banner.expired', date(until))];
-    if (until && from > until) return [t('banner.reversed')];
-    const replaced = OCCASIONS.filter(({ id }) => settingsOf(id).notice.text).map(({ id }) => occasionName(id));
-    return [
-      ...(from > today ? [t('banner.starts', date(from))] : []),
-      ...(replaced.length ? [t('banner.replaced', { occasions: replaced.join(', ') })] : []),
-    ];
-  }
-
-  const name = { occasion: occasionName(view.banner) };
-  const { notice, enabled } = settingsOf(view.banner);
-  if (!notice.text) return config.banner.text ? [t('banner.fallback', name)] : [];
-  if (notice.until && notice.until < today) return [t('banner.expired', date(notice.until))];
-  const list: string[] = [];
-  const start = nextPeriod(OCCASIONS.find(({ id }) => id === view.banner)!, settingsOf(view.banner), now)?.start;
-  if (config.mode === 'auto' && start && notice.until && notice.until < start) list.push(t('banner.expiresFirst', { ...date(notice.until), ...name }));
-  const showing = config.mode === 'auto' ? enabled : config.mode === 'fixed' && config.fixedOccasion === view.banner;
-  if (!showing) list.push(t('banner.notShowing', name));
-  return list;
+/** When the website shows the banner that is being edited, if that is not simply now. */
+function bannerMessages(): string[] {
+  const startOf = (id: string) => nextPeriod(OCCASIONS.find((occasion) => occasion.id === id)!, settingsOf(id), now)?.start;
+  return bannerNotes(config, view.banner, localDate(now), startOf).map(({ key, date, occasions = [] }) =>
+    t(key, {
+      date: date ? formatDate(date, language) : '',
+      occasion: occasions.map(occasionName).join(', '),
+      fixed: config.fixedOccasion ? occasionName(config.fixedOccasion) : '',
+    }),
+  );
 }
 
 function stage(): Control {
@@ -601,7 +587,7 @@ function stage(): Control {
     refresh: () => {
       for (const part of [device, background, chooser]) part.refresh();
       frame.title = t('preview');
-      const text = (view.part === 'banner' ? bannerNotes() : decorationNotes()).join(' ');
+      const text = (view.part === 'banner' ? bannerMessages() : decorationNotes()).join(' ');
       if (notice.textContent !== text) notice.textContent = text;
       fit();
     },
@@ -752,6 +738,7 @@ function build(): void {
     (part) => {
       view.part = part;
       refresh();
+      sections[part].parentElement!.scrollTop = 0;
     },
   );
   const preview = stage();
