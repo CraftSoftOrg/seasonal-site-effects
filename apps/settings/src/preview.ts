@@ -1,6 +1,6 @@
 import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/700.css';
-import { Decoration, OCCASIONS, nextMainDay, styleFor } from '../../../packages/core/src/settings.js';
+import { Decoration, OCCASIONS, noticesFor, styleFor } from '../../../packages/core/src/settings.js';
 import { h } from './dom.js';
 import { translator, type Language } from './i18n.js';
 import type { PreviewMessage } from './preview-message.js';
@@ -38,29 +38,29 @@ function showPage({ background, image, language }: PreviewMessage): void {
   document.body.prepend(page === image ? h('main', { class: 'screenshot' }, h('img', { src: image, alt: '' })) : samplePage(language));
 }
 
-function showDecoration({ config, occasion }: PreviewMessage): void {
-  const found = OCCASIONS.find(({ id }) => id === occasion);
-  const style = found && styleFor(config, found.id);
+function showDecoration({ config, occasion, editingBanner }: PreviewMessage): void {
+  const found = OCCASIONS.find(({ id }) => id === occasion) ?? null;
+  const style = found ? styleFor(config, found.id) : { ...config.style, bloom: false };
   // Trying the visitor buttons must not leave later changes invisible.
-  if (occasion !== shownOccasion || turnedOff || closed || style?.bloom !== blooming) {
-    if (style?.bloom && !blooming) scrollTo(0, 0);
+  if (occasion !== shownOccasion || turnedOff || closed || style.bloom !== blooming) {
+    if (style.bloom && !blooming) scrollTo(0, 0);
     turnedOff = closed = false;
-    blooming = style?.bloom ?? false;
+    blooming = style.bloom;
     decoration?.destroy();
     decoration = null;
     shownOccasion = occasion;
   }
-  if (!found || !style) return;
-  const settings = config.occasions[found.id]!;
-  const notice = { ...settings.notice, mainDay: nextMainDay(found, settings, new Date()) };
-  if (decoration) decoration.update(style, config.visitorToggle, notice);
+  let notices = noticesFor(config, found, new Date());
+  if (editingBanner) notices = notices.slice(-1).map((banner) => ({ ...banner, from: '' }));
+  if (!found && !decoration && notices.every(({ text }) => !text)) return;
+  if (decoration) decoration.update(style, config.visitorToggle, notices);
   else {
     decoration = new Decoration({
       occasion: found,
       style,
       toggle: config.visitorToggle,
       onToggle: (off) => (turnedOff = off),
-      notice,
+      notices,
       onNoticeClose: () => (closed = true),
     });
   }

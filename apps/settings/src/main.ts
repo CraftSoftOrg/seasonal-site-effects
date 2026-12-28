@@ -2,6 +2,7 @@ import '@fontsource/be-vietnam-pro/400.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '@fontsource/be-vietnam-pro/800.css';
 import {
+  BANNER_COLOR,
   DAY_LIMITS,
   daysAfterLimits,
   MODES,
@@ -14,15 +15,16 @@ import {
   nextPeriod,
   styleFor,
   type ConfigIssue,
+  type Banner,
   type Notice,
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
-import { choice, color, days, field as input, several, slider, toggle, type Control } from './controls.js';
+import { choice, color, days, field as input, several, slider, tabs, toggle, type Control } from './controls.js';
 import { h } from './dom.js';
 import { LANGUAGES, formatDate, translator, type Language, type TextKey, type Translate } from './i18n.js';
 import type { Background, PreviewMessage } from './preview-message.js';
-import { faintNotices, loadDraft, openText, readingWarnings, saveDraft, toText } from './settings.js';
+import { faintBanners, loadDraft, openText, readingWarnings, saveDraft, toText, type BannerId } from './settings.js';
 import './style.css';
 
 const DEVICES = { desktop: { width: 1280, height: 800 }, phone: { width: 375, height: 720 } } as const;
@@ -30,10 +32,15 @@ type Device = keyof typeof DEVICES;
 const HOSTS = ['hosting', 'wordpress', 'deploy'] as const;
 type Host = (typeof HOSTS)[number];
 
+type Part = 'decoration' | 'banner';
+
 let { config, language } = loadDraft();
 const now = new Date();
 const view = {
+  part: 'decoration' as Part,
   occasion: soonestOccasion(),
+  /** The banner being edited. */
+  banner: 'always' as BannerId,
   ownStyle: false,
   device: 'desktop' as Device,
   background: 'light' as Background,
@@ -62,10 +69,12 @@ const monthName = (date: Date, locale: string): string =>
   date.toLocaleDateString(locale, { month: language === 'vi' ? 'numeric' : 'long' });
 const selected = () => OCCASIONS.find(({ id }) => id === view.occasion)!;
 const occasionName = (id: string): string => t(`occasion.${id}` as TextKey);
+const bannerName = (id: BannerId): string => (id === 'always' ? t('banner.always') : occasionName(id));
 const settingsOf = (id: string) => config.occasions[id]!;
 
 /** What the preview shows. An occasion that is off can be previewed too; a notice says the website does not show it. */
 function previewedOccasion(): string | null {
+  if (view.part === 'banner' && view.banner !== 'always') return view.banner;
   if (config.mode === 'off') return null;
   if (config.mode === 'fixed') return config.fixedOccasion ?? null;
   return view.occasion;
@@ -75,6 +84,7 @@ function sendPreview(): void {
   const message: PreviewMessage = {
     config,
     occasion: previewedOccasion(),
+    editingBanner: view.part === 'banner' && view.banner === 'always',
     background: view.background === 'image' && !view.image ? 'light' : view.background,
     image: view.image,
     language,
@@ -337,37 +347,65 @@ function lookGroup(): Control {
   );
 }
 
-/** The color to come back to after comparing with the color of the occasion. Forgotten when other settings are opened. */
-const ownColors = new WeakMap<Notice, string>();
+/** The color to come back to after comparing with the usual one. Forgotten when other settings are opened. */
+const ownColors = new WeakMap<object, string>();
 
-/** The owner's message for the selected occasion. */
-function noticeGroup(): Control {
-  const notice = () => settingsOf(view.occasion).notice;
-  const set = (values: Partial<Notice>) => change((draft) => Object.assign(draft.occasions[view.occasion]!.notice, values));
-  const hasText = () => notice().text !== '';
+/** The banner for any time, or the one that replaces it during an occasion. */
+function bannerGroups(): Control[] {
+  const occasion = () => OCCASIONS.find(({ id }) => id === view.banner);
+  const bannerIn = (from: SiteConfig): Banner | Notice => (view.banner === 'always' ? from.banner : from.occasions[view.banner]!.notice);
+  const banner = () => bannerIn(config);
+  const set = (values: Partial<Banner> | Partial<Notice>) => change((draft) => Object.assign(bannerIn(draft), values));
+  const hasText = () => banner().text !== '';
+  const note = (read: () => string): Control => {
+    const element = h('p', { class: 'note' });
+    return { element, refresh: () => (element.textContent = read()) };
+  };
   const { text, countdown, position, opacity, textSize } = NOTICE_FIELDS;
-  const mainDay = h('p', { class: 'note' });
-  const spots = choice(
-    t('message.position'),
-    position.values.map((value) => [value, t(`message.position.${value}`)]),
-    () => notice().position,
-    (value) => set({ position: value }),
+  const dates = { min: '2020-01-01', max: '2099-12-31' };
+
+  const target = choice<BannerId>(
+    t('banner.when'),
+    ['always', ...OCCASIONS.map(({ id }) => id)].map((id) => [id, bannerName(id)]),
+    () => view.banner,
+    (id) => {
+      view.banner = id;
+      refresh();
+    },
   );
-  spots.element.classList.add('spots');
-  const parts = [
-    input('text', t('message.text'), () => notice().text, (value) => set({ text: value.replace(/\s+/g, ' ').trimStart() }), {
+  target.element.classList.add('banners');
+  const which = group(
+    t('banner.which'),
+    target,
+    note(() => {
+      if (view.banner === 'always') return t('banner.always.help');
+      const next = nextPeriod(occasion()!, settingsOf(view.banner), now);
+      const name = occasionName(view.banner);
+      return next
+        ? t('banner.occasion.help', { occasion: name, start: formatDate(next.start, language), end: formatDate(next.end, language) })
+        : t('banner.occasion.noDate', { occasion: name });
+    }),
+  );
+
+  const words = group(
+    t('banner.words'),
+    input('text', t('message.text'), () => banner().text, (value) => set({ text: value.replace(/\s+/g, ' ').trimStart() }), {
       hint: t('message.hint', { max: String(text.max) }),
       maxlength: text.max,
       placeholder: t('message.example'),
     }),
     shownWhen(
+      input('date', t('message.from'), () => config.banner.from, (from) => set({ from }), { hint: t('message.from.hint'), ...dates }),
+      () => hasText() && view.banner === 'always',
+    ),
+    shownWhen(
       input(
         'date',
         t('message.until'),
-        () => notice().until,
+        () => banner().until,
         // Without a last day there is nothing to count down to.
-        (until) => set({ until, ...(until === '' && notice().countdown === 'until' ? { countdown: 'none' } : {}) }),
-        { hint: t('message.until.hint'), min: '2020-01-01', max: '2099-12-31' },
+        (until) => set({ until, ...(until === '' && banner().countdown === 'until' ? { countdown: 'none' } : {}) }),
+        { hint: () => t(view.banner === 'always' ? 'message.until.hint.always' : 'message.until.hint'), ...dates },
       ),
       hasText,
     ),
@@ -375,65 +413,58 @@ function noticeGroup(): Control {
       choice(
         t('message.countdown'),
         countdown.values.map((value) => [value, t(`message.countdown.${value}`)]),
-        () => notice().countdown,
+        () => banner().countdown,
         (value) => set({ countdown: value }),
         // A season starts on its main day, so by default there is nothing to count down to.
         (value) =>
           value === 'none' ||
-          value === notice().countdown ||
-          (value === 'until' ? notice().until !== '' : settingsOf(view.occasion).daysBefore > 0),
+          value === banner().countdown ||
+          (value === 'until' ? banner().until !== '' : view.banner !== 'always' && settingsOf(view.banner).daysBefore > 0),
       ),
-      hasText,
+      // Nothing to choose from until there is a day to count to.
+      () => hasText() && (view.banner !== 'always' || banner().until !== ''),
     ),
     shownWhen(
-      {
-        element: mainDay,
-        refresh: () => {
-          const date = nextMainDay(selected(), settingsOf(view.occasion), now);
-          mainDay.textContent = date ? t('message.mainDay', { date: formatDate(date, language) }) : '';
-        },
+      note(() => {
+        const found = occasion();
+        const date = found && nextMainDay(found, settingsOf(found.id), now);
+        return date ? t('message.mainDay', { date: formatDate(date, language) }) : '';
+      }),
+      () => hasText() && banner().countdown === 'mainDay',
+    ),
+  );
+
+  const spots = choice(
+    t('message.position'),
+    position.values.map((value) => [value, t(`message.position.${value}`)]),
+    () => banner().position,
+    (value) => set({ position: value }),
+  );
+  spots.element.classList.add('spots');
+  const look = group(
+    t('look'),
+    spots,
+    shownWhen(note(() => t('message.position.phone')), () => /left|right/.test(banner().position)),
+    choice(
+      t('message.color'),
+      [['usual', t('message.color.usual')], ['own', t('message.color.own')]],
+      () => (banner().color ? 'own' : 'usual'),
+      (value) => {
+        if (value === 'own') return set({ color: ownColors.get(banner()) ?? occasion()?.color ?? BANNER_COLOR });
+        ownColors.set(banner(), banner().color);
+        set({ color: '' });
       },
-      () => hasText() && notice().countdown === 'mainDay',
     ),
-    shownWhen(spots, hasText),
-    shownWhen(
-      { element: h('p', { class: 'note' }, t('message.position.phone')), refresh: () => {} },
-      () => hasText() && /left|right/.test(notice().position),
+    shownWhen(color(t('message.color.pick'), () => banner().color, (value) => set({ color: value })), () => banner().color !== ''),
+    slider(t('message.opacity'), opacity, () => banner().opacity, (value) => set({ opacity: value })),
+    choice(
+      t('message.textSize'),
+      textSize.values.map((value) => [value, t(`size.${value}`)]),
+      () => banner().textSize,
+      (value) => set({ textSize: value }),
     ),
-    shownWhen(
-      choice(
-        t('message.color'),
-        [['occasion', t('message.color.occasion')], ['own', t('message.color.own')]],
-        () => (notice().color ? 'own' : 'occasion'),
-        (value) => {
-          if (value === 'own') return set({ color: ownColors.get(notice()) ?? selected().color });
-          ownColors.set(notice(), notice().color);
-          set({ color: '' });
-        },
-      ),
-      hasText,
-    ),
-    shownWhen(color(t('message.color.pick'), () => notice().color, (value) => set({ color: value })), () => hasText() && notice().color !== ''),
-    shownWhen(slider(t('message.opacity'), opacity, () => notice().opacity, (value) => set({ opacity: value })), hasText),
-    shownWhen(
-      choice(
-        t('message.textSize'),
-        textSize.values.map((value) => [value, t(`size.${value}`)]),
-        () => notice().textSize,
-        (value) => set({ textSize: value }),
-      ),
-      hasText,
-    ),
-  ];
-  const result = group('', ...parts);
-  const title = result.element.querySelector('h2')!;
-  return {
-    element: result.element,
-    refresh: () => {
-      title.textContent = t('message', { occasion: occasionName(view.occasion) });
-      result.refresh();
-    },
-  };
+  );
+  return [which, words, shownWhen(look, hasText)];
 }
 
 function visitorGroup(): Control {
@@ -451,29 +482,48 @@ function visitorGroup(): Control {
   );
 }
 
-function notices(): string[] {
+/** What to know about the decoration in the preview. */
+function decorationNotes(): string[] {
   if (config.mode === 'off') return [t('notice.off')];
   const shown = previewedOccasion()!;
   const style = styleFor(config, shown);
   const hasFrame = style.frame && style.frameSides.length > 0;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const list: string[] = [];
   if (config.mode === 'auto' && !settingsOf(shown).enabled) list.push(t('notice.disabled', { occasion: occasionName(shown) }));
   if (config.mode === 'fixed') list.push(t('notice.fixed', { occasion: occasionName(shown) }));
-  const { text, until } = settingsOf(shown).notice;
-  const expired = until !== '' && until < localDate(now);
-  if (!style.motion && !hasFrame) {
-    if (!text || expired) list.push(t('notice.empty'));
-  }
+  if (!style.motion && !hasFrame) list.push(t('notice.empty'));
   else if (view.device === 'phone' && !style.showOnMobile) list.push(t('notice.mobile'));
-  else if (style.motion && matchMedia('(prefers-reduced-motion: reduce)').matches) list.push(t('notice.calm'));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  else if (style.motion && calm) list.push(t('notice.calm'));
   if (hasFrame && style.bloom && !calm && (view.device === 'desktop' || style.showOnMobile)) list.push(t('notice.scroll'));
-  if (text && until) {
-    const start = nextPeriod(OCCASIONS.find(({ id }) => id === shown)!, settingsOf(shown), now)?.start;
-    const date = formatDate(until, language);
-    if (expired) list.push(t('notice.expired', { date }));
-    else if (config.mode === 'auto' && start && until < start) list.push(t('notice.expiresFirst', { date, occasion: occasionName(shown) }));
+  return list;
+}
+
+/** When the website shows the banner that is being edited, if that is not now or not at all. */
+function bannerNotes(): string[] {
+  const today = localDate(now);
+  const date = (isoDate: string) => ({ date: formatDate(isoDate, language) });
+  if (view.banner === 'always') {
+    const { text, from, until } = config.banner;
+    if (!text) return [];
+    if (until && until < today) return [t('banner.expired', date(until))];
+    if (until && from > until) return [t('banner.reversed')];
+    const replaced = OCCASIONS.filter(({ id }) => settingsOf(id).notice.text).map(({ id }) => occasionName(id));
+    return [
+      ...(from > today ? [t('banner.starts', date(from))] : []),
+      ...(replaced.length ? [t('banner.replaced', { occasions: replaced.join(', ') })] : []),
+    ];
   }
+
+  const name = { occasion: occasionName(view.banner) };
+  const { notice, enabled } = settingsOf(view.banner);
+  if (!notice.text) return config.banner.text ? [t('banner.fallback', name)] : [];
+  if (notice.until && notice.until < today) return [t('banner.expired', date(notice.until))];
+  const list: string[] = [];
+  const start = nextPeriod(OCCASIONS.find(({ id }) => id === view.banner)!, settingsOf(view.banner), now)?.start;
+  if (config.mode === 'auto' && start && notice.until && notice.until < start) list.push(t('banner.expiresFirst', { ...date(notice.until), ...name }));
+  const showing = config.mode === 'auto' ? enabled : config.mode === 'fixed' && config.fixedOccasion === view.banner;
+  if (!showing) list.push(t('banner.notShowing', name));
   return list;
 }
 
@@ -551,7 +601,7 @@ function stage(): Control {
     refresh: () => {
       for (const part of [device, background, chooser]) part.refresh();
       frame.title = t('preview');
-      const text = notices().join(' ');
+      const text = (view.part === 'banner' ? bannerNotes() : decorationNotes()).join(' ');
       if (notice.textContent !== text) notice.textContent = text;
       fit();
     },
@@ -657,8 +707,8 @@ function output(): Control {
     refresh: () => {
       text.value = toText(config);
       const reasons = readingWarnings(config).map((reason) => t(`warning.${reason}`));
-      const faint = faintNotices(config, localDate(now)).map(occasionName);
-      if (faint.length) reasons.push(t('warning.notice', { occasions: faint.join(', ') }));
+      const faint = faintBanners(config, localDate(now)).map(bannerName);
+      if (faint.length) reasons.push(t('warning.banner', { banners: faint.join(', ') }));
       const message = reasons.length ? t('warning', { reasons: reasons.join(', ') }) : '';
       if (warning.textContent !== message) warning.textContent = message;
     },
@@ -691,18 +741,30 @@ function build(): void {
   document.title = t('title');
   const switcher = languageSwitch();
   const leaves = calendarLeaves();
-  const groups = [whenGroup(), noticeGroup(), lookGroup(), visitorGroup()];
+  const parts: Record<Part, Control[]> = { decoration: [leaves, whenGroup(), lookGroup(), visitorGroup()], banner: bannerGroups() };
+  const section = (part: Part) =>
+    h('div', { class: `part ${part}` }, h('p', { class: 'about' }, t(`part.${part}.help`)), ...parts[part].map(({ element }) => element));
+  const sections = { decoration: section('decoration'), banner: section('banner') };
+  const switchParts = tabs<Part>(
+    t('part'),
+    (['decoration', 'banner'] as const).map((part) => [part, t(`part.${part}`), sections[part]]),
+    () => view.part,
+    (part) => {
+      view.part = part;
+      refresh();
+    },
+  );
   const preview = stage();
   const result = output();
   const steps = guide();
-  controls = [switcher, leaves, ...groups, preview, result, steps];
+  controls = [switcher, switchParts, ...parts.decoration, ...parts.banner, preview, result, steps];
   switcher.element.classList.add('language');
   document.body.replaceChildren(
     h('header', {}, h('div', {}, h('h1', {}, t('title')), h('p', {}, t('intro'))), switcher.element),
     h(
       'main',
       {},
-      h('div', { class: 'panel' }, leaves.element, ...groups.map(({ element }) => element)),
+      h('div', { class: 'panel' }, switchParts.element, sections.decoration, sections.banner),
       preview.element,
       h('div', { class: 'finish' }, result.element, steps.element),
     ),

@@ -51,8 +51,15 @@ main { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 384px
 .season .leaf strong { margin-top: 5px; padding-top: 5px; font-size: 14px; }
 .season .leaf .state { display: block; font-size: 13px; white-space: nowrap; }
 
+/* The two parts of the settings */
+.tabs { position: sticky; top: -10px; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; margin: -10px -10px 18px; padding: 10px 10px 0; background: var(--page); }
+button[role='tab']:not(.leaf) { padding: 11px 16px; border: 0; border-bottom: 3px solid var(--line); border-radius: 0; font-size: 19px; font-weight: 600; color: var(--muted); background: none; }
+button[role='tab']:hover { color: var(--ink); }
+button[role='tab'][aria-selected='true'] { border-color: var(--ink); font-weight: 800; color: var(--ink); }
+.part { display: grid; gap: 34px; }
+.about { margin-bottom: -14px; color: var(--muted); }
+
 /* Controls */
-.panel { display: grid; gap: 34px; }
 .group { display: grid; gap: 18px; }
 .field { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend, .slider label, .days label, .words label { padding: 0; font-size: 15px; font-weight: 600; }
@@ -60,6 +67,12 @@ legend { margin-bottom: 7px; }
 .options { display: flex; flex-wrap: wrap; gap: 6px; }
 .corners .options { display: grid; grid-template-columns: 1fr 1fr; }
 .spots .options { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* One row for any time, one for the holidays, one for the seasons. */
+.banners .options { display: grid; grid-template-columns: repeat(12, 1fr); }
+.banners .options label { grid-column: span 3; }
+.banners .options label:first-child { grid-column: 1 / -1; }
+.banners .options label:nth-child(-n + 4):not(:first-child) { grid-column: span 4; }
+.banners .options span { padding-inline: 4px; }
 .color { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .color label { font-size: 15px; }
 .color input { flex: none; width: 64px; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); cursor: pointer; }
@@ -119,7 +132,9 @@ dialog label { display: block; font-weight: 600; }
   body { padding: 20px 16px 48px; }
   h1 { font-size: 25px; }
   main { display: flex; flex-direction: column; align-items: stretch; gap: 26px; }
-  .panel, .preview { display: contents; }
+  .panel, .preview, .part { display: contents; }
+  .tabs { position: static; order: -5; margin: 0; padding: 0; }
+  .about { order: -4; margin: 0; }
   .calendar { order: -3; }
   .toolbar { order: -2; margin: 0; }
   .image { order: -2; margin: 0; }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultConfig, readConfig } from '../../../packages/core/src/settings.js';
 import en from '../src/en.json' with { type: 'json' };
 import { formatDate, translator } from '../src/i18n.js';
-import { faintNotices, openText, readingWarnings, toText } from '../src/settings.js';
+import { faintBanners, openText, readingWarnings, toText } from '../src/settings.js';
 import vi from '../src/vi.json' with { type: 'json' };
 
 const config = (input: object) => readConfig({ version: 1, ...input }).config;
@@ -31,6 +31,7 @@ describe('copied text', () => {
       mode: 'off',
       style: { opacity: 35, area: 'edge', frameSides: ['left', 'bottom'], motion: false },
       visitorToggle: { visible: false, corner: 'top-left' },
+      banner: { text: 'Free delivery', from: '2027-01-02', until: '2027-03-04', countdown: 'until', position: 'top', color: '#102030', opacity: 80, textSize: 'small' },
       occasions: { tet: { daysBefore: 3, style: { density: 'high' } }, christmas: { enabled: false, notice: { text: 'Sale <b>50%</b>', until: '2027-12-24', countdown: 'until', position: 'top-right', color: '#ffee99', opacity: 70, textSize: 'large' } } },
     }),
   };
@@ -40,7 +41,7 @@ describe('copied text', () => {
 });
 
 it('leaves empty notices out of the copied text', () => {
-  expect(toText(defaultConfig())).not.toContain('notice');
+  expect(toText(defaultConfig())).not.toMatch(/notice|banner/);
   expect(toText(config({ occasions: { tet: { notice: { text: 'Hi' } } } })).match(/"notice"/g)).toHaveLength(1);
 });
 
@@ -73,10 +74,11 @@ describe('readingWarnings', () => {
 });
 
 it('names the notices that may be hard to read, only when they say something and are not over', () => {
-  const faint = (notice: object) => faintNotices(config({ occasions: { tet: { notice }, christmas: { notice: { text: 'Hi' } } } }), '2027-02-01');
+  const faint = (notice: object) => faintBanners(config({ occasions: { tet: { notice }, christmas: { notice: { text: 'Hi' } } } }), '2027-02-01');
   expect(faint({ text: 'Hi', opacity: 40 })).toEqual(['tet']);
   expect(faint({ text: 'Hi', opacity: 40, until: '2027-02-01' })).toEqual(['tet']);
   expect(faint({ text: 'Hi', opacity: 40, until: '2027-01-31' })).toEqual([]);
   expect(faint({ text: 'Hi' })).toEqual([]);
   expect(faint({ opacity: 40 })).toEqual([]);
+  expect(faintBanners(config({ banner: { text: 'Hi', opacity: 40 } }), '2027-02-01')).toEqual(['always']);
 });

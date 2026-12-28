@@ -1,6 +1,7 @@
-import { findOccasion, nextMainDay } from './calendar.js';
+import { findOccasion } from './calendar.js';
 import { CONFIG_VERSION, describeIssue, readConfig, styleFor, type SiteConfig } from './config.js';
 import { Decoration } from './decoration.js';
+import { mayShow, noticesFor } from './notice.js';
 import { OCCASIONS, type Occasion } from './occasions/index.js';
 import { isNoticeClosed, isTurnedOff, saveNoticeClosed, saveTurnedOff } from './preference.js';
 
@@ -61,7 +62,7 @@ function chooseOccasion(config: SiteConfig): { occasion: Occasion | null; previe
 }
 
 /**
- * Shows the decoration of the current occasion. Safe to call more than once and on a server, where it does nothing.
+ * Shows the decoration of the current occasion and the owner's banner. Safe to call more than once and on a server, where it does nothing.
  * It never throws: problems are written to the console and the page stays as it was.
  */
 export async function start(options: StartOptions = {}): Promise<void> {
@@ -73,20 +74,20 @@ export async function start(options: StartOptions = {}): Promise<void> {
     await pageShown();
     const config = await loadConfig(options.configUrl ?? DEFAULT_CONFIG_URL);
     const { occasion, preview } = chooseOccasion(config);
-    if (!occasion) return;
-    const settings = config.occasions[occasion.id]!;
-    const { notice } = settings;
+    const now = new Date();
+    const notices = noticesFor(config, occasion, now);
+    if (!occasion && !notices.some((notice) => mayShow(notice, now.getTime()))) return;
     new Decoration({
       occasion,
-      style: styleFor(config, occasion.id),
+      style: occasion ? styleFor(config, occasion.id) : config.style,
       toggle: config.visitorToggle,
       zIndex: options.zIndex,
       // A preview must always show, and must not change what the visitor chose.
       off: !preview && isTurnedOff(),
       onToggle: preview ? undefined : saveTurnedOff,
-      notice: { ...notice, mainDay: nextMainDay(occasion, settings, new Date()) },
-      noticeClosed: !preview && isNoticeClosed(notice.text),
-      onNoticeClose: preview ? undefined : () => saveNoticeClosed(notice.text),
+      notices,
+      isNoticeClosed: preview ? undefined : isNoticeClosed,
+      onNoticeClose: preview ? undefined : saveNoticeClosed,
       warn,
     });
   } catch (error) {

@@ -10,7 +10,7 @@ type Field =
   | { type: 'text'; max: number; default: string }
   /** YYYY-MM-DD, or empty for none. */
   | { type: 'date'; default: string }
-  /** #rrggbb, or empty for the color of the occasion. */
+  /** #rrggbb, or empty for the usual color. */
   | { type: 'color'; default: string };
 
 type ValueOf<F> = F extends { type: 'boolean' }
@@ -60,6 +60,20 @@ export const NOTICE_FIELDS = {
   textSize: { type: 'enum', values: ['small', 'medium', 'large'], default: 'medium' },
 } as const satisfies Record<string, Field>;
 
+const { text, until, position, color, opacity, textSize } = NOTICE_FIELDS;
+/** A message that shows at any time, with or without an occasion. */
+export const BANNER_FIELDS = {
+  text,
+  /** The first day it shows; empty for at once. */
+  from: { type: 'date', default: '' },
+  until,
+  countdown: { type: 'enum', values: ['none', 'until'], default: 'none' },
+  position,
+  color,
+  opacity,
+  textSize,
+} as const satisfies Record<string, Field>;
+
 export const MODES = ['auto', 'fixed', 'off'] as const;
 export const DAY_LIMITS = { min: 0, max: 45 } as const;
 const SEASON_DAYS_AFTER = { min: 0, max: 91 } as const;
@@ -69,6 +83,7 @@ export const daysAfterLimits = ({ kind }: Occasion): { min: number; max: number 
 export type Style = Values<typeof STYLE_FIELDS>;
 export type VisitorToggle = Values<typeof TOGGLE_FIELDS>;
 export type Notice = Values<typeof NOTICE_FIELDS>;
+export type Banner = Values<typeof BANNER_FIELDS>;
 export type Mode = (typeof MODES)[number];
 export interface OccasionSettings {
   enabled: boolean;
@@ -84,6 +99,7 @@ export interface SiteConfig {
   fixedOccasion?: string;
   style: Style;
   visitorToggle: VisitorToggle;
+  banner: Banner;
   occasions: Record<string, OccasionSettings>;
 }
 
@@ -199,7 +215,7 @@ function upgrade(raw: Raw, migrations: Record<number, Migration>, report: Report
 
 /**
  * Turns anything into a complete, safe config and lists every problem found.
- * Only booleans, integers, dates, colors, names from fixed lists and the text of a notice get through.
+ * Only booleans, integers, dates, colors, names from fixed lists and the text of a banner or notice get through.
  * That text is only ever shown as text, so a config can never carry code or addresses that do something.
  */
 export function readConfig(
@@ -214,7 +230,7 @@ export function readConfig(
   if (isObject(input)) raw = upgrade(input, migrations, report);
   else report('', 'notObject');
 
-  const known = ['version', 'mode', 'fixedOccasion', 'style', 'visitorToggle', 'occasions'];
+  const known = ['version', 'mode', 'fixedOccasion', 'style', 'visitorToggle', 'banner', 'occasions'];
   for (const key of Object.keys(raw)) if (!known.includes(key)) report(key, 'unknownField');
 
   const ids = occasions.map(({ id }) => id);
@@ -234,6 +250,7 @@ export function readConfig(
 
   const styleDefaults = defaultsOf(STYLE_FIELDS);
   const noticeDefaults = defaultsOf(NOTICE_FIELDS);
+  const bannerDefaults = defaultsOf(BANNER_FIELDS);
   const toggleDefaults = defaultsOf(TOGGLE_FIELDS);
   const rawOccasions = raw.occasions === undefined ? {} : raw.occasions;
   if (!isObject(rawOccasions)) report('occasions', 'notObject');
@@ -271,6 +288,7 @@ export function readConfig(
       ...toggleDefaults,
       ...readFields(TOGGLE_FIELDS, raw.visitorToggle, 'visitorToggle', toggleDefaults, report),
     },
+    banner: { ...bannerDefaults, ...readFields(BANNER_FIELDS, raw.banner, 'banner', bannerDefaults, report) },
     occasions: Object.fromEntries(settings),
   } as SiteConfig;
   return { config, issues };

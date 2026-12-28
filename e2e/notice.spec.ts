@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { SITE, decor, expectNothing, visit } from './site.js';
 
 const TEXT = 'Shop nghỉ Tết từ 28 đến mùng 6';
@@ -161,4 +161,71 @@ test('FR-054: color, strength and text size are shown, and the words turn black 
     expect(await look()).toEqual({ backgroundColor: 'rgb(179, 32, 42)', color: 'rgb(255, 255, 255)', fontSize: '15px', shadow: false, opacity: '1' });
     await expect(decor(page).notice).toHaveAttribute('data-position', 'bottom');
   }
+});
+
+test.describe('FR-056: a banner for any time', () => {
+  const general = (banner: object = {}, rest: object = {}) => ({ version: 1, banner: { text: 'Free delivery', ...banner }, ...rest });
+  const words = (page: Page) => decor(page).notice.locator('span');
+
+  test('shows outside every occasion, alone and without pictures', async ({ page }) => {
+    const messages = await visit(page, { date: '2027-05-01', config: general() });
+    await expect(words(page)).toHaveText('Free delivery');
+    await expect(decor(page).notice).toHaveCSS('background-color', 'rgb(36, 64, 107)');
+    await expect(decor(page).button).toBeHidden();
+    await expect(decor(page).pieces()).toHaveCount(0);
+    await expect(decor(page).canvas).toHaveCount(0);
+    expect(messages).toEqual([]);
+    const art = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ name }) => /frame|particles/.test(name)).length);
+    expect(art).toBe(0);
+  });
+
+  test('shows when decorations are off, and next to one', async ({ page }) => {
+    await visit(page, { date: '2027-02-01', config: general({}, { mode: 'off' }) });
+    await expect(words(page)).toHaveText('Free delivery');
+    await expect(decor(page).pieces()).toHaveCount(0);
+    await page.unrouteAll();
+    await visit(page, { date: '2027-02-01', config: general() });
+    await expect(words(page)).toHaveText('Free delivery');
+    await expect(decor(page).pieces()).not.toHaveCount(0);
+    await expect(decor(page).button).toBeVisible();
+  });
+
+  test('gives way to the notice of the occasion, and comes back at midnight when that one ends', async ({ page }) => {
+    const config = general({ position: 'top' }, { occasions: { tet: { notice: { text: TEXT, until: '2027-02-05' } } } });
+    await page.route('**/decor.config.json', (route) => route.fulfill({ json: config }));
+    await page.clock.install({ time: new Date('2027-02-05T23:59:00') });
+    await page.goto(SITE);
+    await expect(words(page)).toHaveText(TEXT);
+    await page.clock.fastForward('01:30');
+    await expect(words(page)).toHaveText('Free delivery');
+    await expect(decor(page).notice).toHaveAttribute('data-position', 'top');
+    await expect(decor(page).notice).toHaveCSS('background-color', 'rgb(36, 64, 107)');
+  });
+
+  test('does not take the place of a notice the visitor closed', async ({ page }) => {
+    const config = general({}, { occasions: { tet: { notice: { text: TEXT } } } });
+    await visit(page, { date: '2027-02-01', config });
+    await decor(page).notice.getByRole('button').click();
+    await expect(decor(page).notice).toBeHidden();
+    await page.reload();
+    await expect(decor(page).pieces('top')).not.toHaveCount(0);
+    await expect(decor(page).notice).toBeHidden();
+  });
+
+  test('appears at midnight on its first day, and closing it leaves nothing', async ({ page }) => {
+    await page.route('**/decor.config.json', (route) => route.fulfill({ json: general({ from: '2027-05-02' }) }));
+    await page.clock.install({ time: new Date('2027-05-01T23:59:00') });
+    await page.goto(SITE);
+    await expect(decor(page).host).toHaveCount(1);
+    await expect(decor(page).host).toBeHidden();
+    await page.clock.fastForward('01:30');
+    await expect(words(page)).toHaveText('Free delivery');
+    await decor(page).notice.getByRole('button').click();
+    await expect(decor(page).host).toBeHidden();
+  });
+
+  test('that is over adds nothing to the page', async ({ page }) => {
+    await visit(page, { date: '2027-05-01', config: general({ until: '2027-04-30' }) });
+    await expectNothing(page);
+  });
 });

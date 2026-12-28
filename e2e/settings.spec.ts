@@ -16,6 +16,13 @@ const text = (page: Page) => page.locator('#config').inputValue();
 const settings = async (page: Page) => JSON.parse(await text(page));
 const slide = (page: Page, value: number) => page.getByLabel(vi.opacity!).fill(String(value));
 
+const openPart = (page: Page, part: 'decoration' | 'banner') => page.getByRole('tab', { name: vi[`part.${part}`]! }).click();
+/** Opens the banner of one occasion. */
+async function openBanner(page: Page, name = 'Tết'): Promise<void> {
+  await openPart(page, 'banner');
+  await pick(page, vi['banner.when']!, name);
+}
+
 async function open(page: Page, date = '2026-12-27'): Promise<void> {
   await page.clock.setFixedTime(new Date(`${date}T10:00:00`));
   await page.goto(URL_SETTINGS);
@@ -217,6 +224,7 @@ test('FR-051: a notice is written for one occasion, previewed and copied', async
   await open(page);
   const words = 'Shop nghỉ Tết từ 28 đến mùng 6';
   const notice = shown(page).locator('.notice');
+  await openBanner(page);
   await expect(notice).toBeHidden();
   await expect(page.getByLabel(vi['message.until']!)).toBeHidden();
   await page.getByLabel(vi['message.text']!, { exact: true }).fill(words);
@@ -237,10 +245,10 @@ test('FR-051: a notice is written for one occasion, previewed and copied', async
   // Closing it in the preview is only a trial.
   await notice.getByRole('button').click();
   await expect(notice).toBeHidden();
-  await slide(page, 30);
+  await pick(page, vi['message.textSize']!, vi['size.large']!);
   await expect(notice).toBeVisible();
 
-  await page.getByRole('button', { name: /Trung thu/ }).click();
+  await pick(page, vi['banner.when']!, 'Trung thu');
   await expect(notice).toBeHidden();
   await expect(page.getByLabel(vi['message.text']!, { exact: true })).toHaveValue('');
 });
@@ -250,6 +258,7 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
   const notice = shown(page).locator('.notice');
   const strength = page.getByLabel(vi['message.opacity']!);
   const picker = page.getByLabel(vi['message.color.pick']!);
+  await openBanner(page);
   await expect(strength).toBeHidden();
   await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
   await expect(notice).toHaveCSS('background-color', 'rgb(179, 32, 42)');
@@ -270,13 +279,15 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
   // Next to the visitor button, and back in the corner without it.
   const inset = () => notice.evaluate((bar) => getComputedStyle(bar).right);
   await expect.poll(inset).toBe('58px');
+  await openPart(page, 'decoration');
   await page.getByRole('switch', { name: vi.visible }).click();
   await expect.poll(inset).toBe('12px');
   await page.getByRole('switch', { name: vi.visible }).click();
   await pick(page, vi.corner!, vi['corner.top-left']!);
   await expect.poll(inset).toBe('12px');
+  await openPart(page, 'banner');
 
-  const warning = page.getByText('nền khung thông báo quá trong (Tết)');
+  const warning = page.getByText('nền banner quá trong (Tết)');
   await expect(warning).toHaveCount(0);
   await strength.fill('40');
   await expect(warning).toBeVisible();
@@ -285,7 +296,7 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
   await strength.fill('100');
   await expect(warning).toHaveCount(0);
 
-  await pick(page, vi['message.color']!, vi['message.color.occasion']!);
+  await pick(page, vi['message.color']!, vi['message.color.usual']!);
   await expect(notice).toHaveCSS('background-color', 'rgb(179, 32, 42)');
   expect((await settings(page)).occasions.tet.notice.color).toBe('');
   await pick(page, vi['message.color']!, vi['message.color.own']!);
@@ -295,20 +306,22 @@ test('FR-055: the look of a notice is set, previewed, copied and warned about', 
 
 test('FR-051: the page says when a notice is over, or ends too early', async ({ page }) => {
   await open(page);
+  await openBanner(page);
   await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
   await page.getByLabel(vi['message.until']!).fill('2026-12-26');
-  await expect(page.getByText('Thông báo đã hết hạn ngày 26/12/2026')).toBeVisible();
+  await expect(page.getByText('Banner đã hết hạn ngày 26/12/2026')).toBeVisible();
   await expect(shown(page).locator('.notice')).toBeHidden();
   await page.getByLabel(vi['message.until']!).fill('2027-01-10');
-  await expect(page.getByText('Thông báo hết hạn ngày 10/01/2027, trước khi Tết bắt đầu')).toBeVisible();
+  await expect(page.getByText('Banner hết hạn ngày 10/01/2027, trước khi Tết bắt đầu')).toBeVisible();
   await page.getByLabel(vi['message.until']!).fill('');
-  await expect(page.getByText('Thông báo hết hạn')).toHaveCount(0);
+  await expect(page.getByText('Banner hết hạn')).toHaveCount(0);
 });
 
 test('FR-051: undo is still there after looking into the message, and a year can be typed', async ({ page }) => {
   await open(page);
   await slide(page, 25);
   await page.getByRole('button', { name: vi.reset, exact: true }).click();
+  await openBanner(page);
   await page.getByLabel(vi['message.text']!, { exact: true }).click();
   await page.getByRole('button', { name: vi.undo, exact: true }).click();
   expect((await settings(page)).style.opacity).toBe(25);
@@ -322,10 +335,11 @@ test('FR-051: undo is still there after looking into the message, and a year can
     }, early);
     expect((await settings(page)).occasions.tet.notice.until).toBe('');
   }
+  await openPart(page, 'decoration');
   await page.getByRole('switch', { name: vi.motion }).click();
   await page.getByRole('switch', { name: vi.frame, exact: true }).click();
   await expect(shown(page).locator('.notice')).toBeVisible();
-  await expect(page.getByText(vi['notice.empty']!)).toHaveCount(0);
+  await expect(page.getByText(vi['notice.empty']!)).toBeVisible();
 });
 
 test('FR-051: a long message with emoji from old settings can still be edited', async ({ page }) => {
@@ -333,6 +347,7 @@ test('FR-051: a long message with emoji from old settings can still be edited', 
   await page.getByRole('button', { name: vi.paste, exact: true }).click();
   await page.getByRole('textbox', { name: vi['paste.field']! }).fill(JSON.stringify({ version: 1, occasions: { tet: { notice: { text: '🎉'.repeat(100) } } } }));
   await page.getByRole('button', { name: vi['paste.apply'], exact: true }).click();
+  await openBanner(page);
   await page.getByLabel(vi['message.text']!, { exact: true }).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Backspace');
@@ -422,4 +437,80 @@ test('no part of the page is wider than a phone', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await page.getByLabel(vi.opacity!).scrollIntoViewIfNeeded();
   await expect(page.locator('.stage')).toBeInViewport();
+});
+
+test('FR-057: banner and decoration are two separate parts', async ({ page, browserName }) => {
+  await open(page);
+  const decoration = page.getByRole('tab', { name: vi['part.decoration']! });
+  const banner = page.getByRole('tab', { name: vi['part.banner']! });
+  await expect(decoration).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel(vi['message.text']!, { exact: true })).toBeHidden();
+  await banner.click();
+  await expect(page.getByRole('tabpanel', { name: vi['part.banner']! })).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: vi['part.decoration']! })).toHaveCount(0);
+  await expect(page.getByLabel(vi.opacity!, { exact: true })).toBeHidden();
+  await expect(page.locator('.leaf').first()).toBeHidden();
+  if (browserName !== 'webkit') {
+    await banner.press('ArrowLeft');
+    await expect(decoration).toBeFocused();
+    await expect(decoration).toHaveAttribute('aria-selected', 'true');
+  }
+});
+
+test('FR-057: the banner for any time is written, previewed and copied', async ({ page }) => {
+  await open(page);
+  const notice = shown(page).locator('.notice');
+  await openPart(page, 'banner');
+  await expect(page.getByRole('radio', { name: vi['banner.always']! })).toBeChecked();
+  await expect(page.getByLabel(vi['message.from']!)).toBeHidden();
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  await expect(notice.locator('span')).toHaveText('Sale');
+  await expect(notice).toHaveCSS('background-color', 'rgb(36, 64, 107)');
+  await expect(page.getByText(vi['message.countdown.mainDay']!, { exact: true })).toBeHidden();
+
+  await page.getByLabel(vi['message.from']!).fill('2027-03-01');
+  await expect(page.getByText('website bắt đầu hiện banner từ 01/03/2027')).toBeVisible();
+  await expect(notice).toBeVisible();
+  await page.getByLabel(vi['message.until']!).fill('2027-02-01');
+  await expect(page.getByText(vi['banner.reversed']!)).toBeVisible();
+  await page.getByLabel(vi['message.until']!).fill('2027-03-31');
+  await expect(page.getByText(vi['banner.reversed']!)).toHaveCount(0);
+  expect((await settings(page)).banner).toEqual({
+    text: 'Sale', from: '2027-03-01', until: '2027-03-31', countdown: 'none', position: 'bottom', color: '', opacity: 100, textSize: 'medium',
+  });
+  expect((await settings(page)).occasions.tet.notice).toBeUndefined();
+
+  // The one of an occasion takes its place, and each is previewed while it is edited.
+  await pick(page, vi['banner.when']!, 'Noel');
+  await expect(page.getByLabel(vi['message.text']!, { exact: true })).toHaveValue('');
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'christmas');
+  await expect(page.getByText('Noel chưa có banner riêng')).toBeVisible();
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Noel sale');
+  await expect(notice.locator('span')).toHaveText('Noel sale');
+  await pick(page, vi['banner.when']!, vi['banner.always']!);
+  await expect(notice.locator('span')).toHaveText('Sale');
+  await expect(page.getByText('Có banner riêng thay thế trong dịp: Noel.')).toBeVisible();
+});
+
+test('FR-057: the page says when the banner of an occasion does not show, and works without a decoration', async ({ page }) => {
+  await open(page);
+  const notice = shown(page).locator('.notice');
+  await openBanner(page, 'Mùa hạ');
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Summer');
+  await expect(page.getByText('Website đang không hiện Mùa hạ')).toBeVisible();
+  await expect(notice).toBeVisible();
+  // Looking at another banner is not a change to the decoration.
+  await openPart(page, 'decoration');
+  await expect(shown(page)).toHaveAttribute('data-seasonal-decor', 'tet');
+
+  await pick(page, vi.mode!, vi['mode.off']!);
+  await expect(shown(page)).toHaveCount(0);
+  await openPart(page, 'banner');
+  await pick(page, vi['banner.when']!, vi['banner.always']!);
+  await expect(shown(page)).toHaveCount(0);
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  await expect(notice.locator('span')).toHaveText('Sale');
+  await expect(shown(page).locator('.piece')).toHaveCount(0);
+  await openPart(page, 'decoration');
+  await expect(notice).toBeVisible();
 });

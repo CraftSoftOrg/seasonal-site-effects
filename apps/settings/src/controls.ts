@@ -125,13 +125,52 @@ export function color(label: string, read: () => string, write: (value: string) 
   };
 }
 
+/** Tabs that show one part of the page at a time. */
+export function tabs<V extends string>(
+  label: string,
+  parts: [V, string, HTMLElement][],
+  read: () => V,
+  write: (value: V) => void,
+): Control {
+  const id = newId();
+  const buttons = parts.map(([value, text, panel], index) => {
+    panel.id = `${id}-panel-${index}`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', `${id}-tab-${index}`);
+    return h(
+      'button',
+      { type: 'button', role: 'tab', id: `${id}-tab-${index}`, 'aria-controls': panel.id, onclick: () => write(value) },
+      text,
+    );
+  });
+  const element = h('div', { class: 'tabs', role: 'tablist', 'aria-label': label }, ...buttons);
+  element.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (parts.findIndex(([value]) => value === read()) + step + parts.length) % parts.length;
+    write(parts[next]![0]);
+    buttons[next]!.focus();
+  });
+  return {
+    element,
+    refresh: () =>
+      parts.forEach(([value, , panel], index) => {
+        const active = value === read();
+        buttons[index]!.setAttribute('aria-selected', String(active));
+        buttons[index]!.tabIndex = active ? 0 : -1;
+        panel.hidden = !active;
+      }),
+  };
+}
+
 /** One line of text or a date. The value may come back changed, so it is only shown again after the field is left. */
 export function field(
   type: 'text' | 'date',
   label: string,
   read: () => string,
   write: (value: string) => void,
-  { hint, ...properties }: { hint: string; maxlength?: number; placeholder?: string; min?: string; max?: string },
+  { hint, ...properties }: { hint: string | (() => string); maxlength?: number; placeholder?: string; min?: string; max?: string },
 ): Control {
   const id = newId();
   // Text can be too long only when old settings are opened, as emoji count double here. It must stay editable.
@@ -153,9 +192,11 @@ export function field(
       input.value = read();
     },
   });
+  const help = h('p', { class: 'note', id: `${id}-hint` });
   return {
-    element: h('div', { class: 'field words' }, h('label', { for: id }, label), input, h('p', { class: 'note', id: `${id}-hint` }, hint)),
+    element: h('div', { class: 'field words' }, h('label', { for: id }, label), input, help),
     refresh: () => {
+      help.textContent = typeof hint === 'string' ? hint : hint();
       if (document.activeElement !== input) input.value = read();
     },
   };

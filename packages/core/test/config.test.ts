@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schema from '../config.schema.json' with { type: 'json' };
-import { NOTICE_FIELDS, STYLE_FIELDS, TOGGLE_FIELDS, defaultConfig, describeIssue, readConfig, styleFor } from '../src/config.js';
+import { BANNER_FIELDS, NOTICE_FIELDS, STYLE_FIELDS, TOGGLE_FIELDS, defaultConfig, describeIssue, readConfig, styleFor } from '../src/config.js';
 import { OCCASIONS, type Occasion } from '../src/occasions/index.js';
 
 const read = (input: unknown) => readConfig(input);
@@ -32,6 +32,13 @@ describe('fields', () => {
     expect(Object.keys(NOTICE_FIELDS)).toEqual(Object.keys(schema.$defs.notice.properties));
   });
 
+  it('has the fields of the schema for a banner', () => {
+    const { countdown, from, ...shared } = schema.$defs.banner.properties;
+    expect(Object.keys(BANNER_FIELDS)).toEqual(Object.keys(schema.$defs.banner.properties));
+    expect([BANNER_FIELDS.countdown.values, BANNER_FIELDS.countdown.default]).toEqual([countdown.enum, countdown.default]);
+    expect(BANNER_FIELDS.from.default).toBe(from.default);
+    expect(schema.$defs.notice.properties).toMatchObject(shared);
+  });
   it('has the limits of the schema for a notice', () => {
     const { text, until, countdown, position, color, opacity, textSize } = schema.$defs.notice.properties;
     expect([NOTICE_FIELDS.text.max, NOTICE_FIELDS.text.default, NOTICE_FIELDS.until.default]).toEqual([text.maxLength, text.default, until.default]);

@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { defaultConfig, readConfig, type Notice } from '../src/config.js';
+import { defaultConfig, readConfig } from '../src/config.js';
 import { nextMainDay } from '../src/calendar.js';
-import { noticeContent, noticeInk } from '../src/notice.js';
+import { BANNER_COLOR, mayShow, noticeContent, noticeInk, noticesFor, type NoticeSettings } from '../src/notice.js';
 import { OCCASIONS } from '../src/occasions/index.js';
 
-const notice = (values: Partial<Notice>): Notice => ({ ...defaultConfig().occasions.tet!.notice, text: 'Hello', ...values });
+const notice = (values: Partial<NoticeSettings>): NoticeSettings => ({ ...defaultConfig().occasions.tet!.notice, from: '', mainDay: null, text: 'Hello', ...values });
 const at = (time: string) => new Date(time).getTime();
-const left = (values: Partial<Notice>, mainDay: string | null, time: string) => noticeContent(notice(values), mainDay, at(time))?.left;
+const left = (values: Partial<NoticeSettings>, mainDay: string | null, time: string) => noticeContent(notice({ ...values, mainDay }), at(time))?.left;
 
 describe('noticeContent', () => {
   it('says nothing without a text', () => {
-    expect(noticeContent(notice({ text: '' }), null, 0)).toBeNull();
+    expect(noticeContent(notice({ text: '' }), 0)).toBeNull();
   });
   it('shows through the last day and not a moment longer', () => {
-    expect(noticeContent(notice({ until: '2027-12-31' }), null, at('2027-12-31T23:59:59'))).toEqual({ text: 'Hello' });
-    expect(noticeContent(notice({ until: '2027-12-31' }), null, at('2028-01-01T00:00:00'))).toBeNull();
+    expect(noticeContent(notice({ until: '2027-12-31' }), at('2027-12-31T23:59:59'))).toEqual({ text: 'Hello' });
+    expect(noticeContent(notice({ until: '2027-12-31' }), at('2028-01-01T00:00:00'))).toBeNull();
   });
   it.each([
     ['2027-02-01T10:00:00', { unit: 'day', count: 5 }],
@@ -32,8 +32,8 @@ describe('noticeContent', () => {
     expect(left({ countdown: 'until', until: '2027-12-31' }, null, '2027-12-31T10:00:00')).toEqual({ unit: 'hour', count: 14 });
   });
   it('has no countdown without a day to count to', () => {
-    expect(noticeContent(notice({ countdown: 'until' }), null, 0)).toEqual({ text: 'Hello' });
-    expect(noticeContent(notice({ countdown: 'mainDay' }), null, 0)).toEqual({ text: 'Hello' });
+    expect(noticeContent(notice({ countdown: 'until' }), 0)).toEqual({ text: 'Hello' });
+    expect(noticeContent(notice({ countdown: 'mainDay' }), 0)).toEqual({ text: 'Hello' });
   });
 });
 
@@ -50,7 +50,7 @@ describe('nextMainDay', () => {
 describe('a notice in a config', () => {
   const read = (values: object) => readConfig({ version: 1, occasions: { tet: { notice: values } } });
   it('is empty by default', () => {
-    expect(defaultConfig().occasions.tet!.notice).toEqual(notice({ text: '' }));
+    expect(defaultConfig().occasions.tet!.notice).toMatchObject({ text: '', until: '', countdown: 'none', position: 'bottom', color: '', opacity: 100, textSize: 'medium' });
   });
   it('becomes one line', () => {
     expect(read({ text: '  Closed\n\tfor \u0000 Tet ' }).config.occasions.tet!.notice.text).toBe('Closed for Tet');
@@ -120,5 +120,43 @@ describe('noticeInk', () => {
   it('counts the page behind a see-through background', () => {
     expect(noticeInk('#b3202a', 100).contrast).toBeGreaterThan(noticeInk('#b3202a', 80).contrast);
     expect(noticeInk('#b3202a', 40).contrast).toBeLessThan(4.5);
+  });
+});
+
+describe('a banner for any time', () => {
+  const tet = OCCASIONS.find(({ id }) => id === 'tet')!;
+  const texts = (input: object, occasion: typeof tet | null) =>
+    noticesFor(readConfig({ version: 1, ...input }).config, occasion, new Date(at('2027-02-01T10:00:00'))).map(({ text }) => text);
+
+  it('starts on its first day and ends after its last', () => {
+    const banner = notice({ from: '2027-03-02', until: '2027-03-04' });
+    expect(noticeContent(banner, at('2027-03-01T23:59:59'))).toBeNull();
+    expect(noticeContent(banner, at('2027-03-02T00:00:00'))).toEqual({ text: 'Hello' });
+    expect(noticeContent(banner, at('2027-03-04T23:59:59'))).toEqual({ text: 'Hello' });
+    expect(noticeContent(banner, at('2027-03-05T00:00:00'))).toBeNull();
+  });
+  it('knows whether it can still show', () => {
+    const now = at('2027-03-01T10:00:00');
+    expect(mayShow(notice({}), now)).toBe(true);
+    expect(mayShow(notice({ from: '2027-03-02' }), now)).toBe(true);
+    expect(mayShow(notice({ from: '2027-03-05', until: '2027-03-04' }), now)).toBe(false);
+    expect(mayShow(notice({ until: '2027-02-28' }), now)).toBe(false);
+    expect(mayShow(notice({ text: '' }), now)).toBe(false);
+  });
+  it('comes after the notice of the occasion', () => {
+    const input = { banner: { text: 'Always' }, occasions: { tet: { notice: { text: 'Tet' } } } };
+    expect(texts(input, tet)).toEqual(['Tet', 'Always']);
+    expect(texts(input, null)).toEqual(['Always']);
+  });
+  it('has a readable color of its own', () => {
+    const [banner] = noticesFor(defaultConfig(), null, new Date());
+    expect(banner!.color).toBe(BANNER_COLOR);
+    expect(noticeInk(BANNER_COLOR, 100).contrast).toBeGreaterThanOrEqual(4.5);
+  });
+  it('is checked like the rest of the config', () => {
+    const { config, issues } = readConfig({ version: 1, banner: { text: ' Hi\n', from: '2027-02-30', countdown: 'mainDay', color: 'red', size: 1 } });
+    expect(config.banner).toEqual({ ...defaultConfig().banner, text: 'Hi' });
+    expect(issues.map(({ path }) => path)).toEqual(['banner.from', 'banner.countdown', 'banner.color', 'banner.size']);
+    expect(readConfig({ version: 1, banner: 'Hi' })).toMatchObject({ issues: [{ path: 'banner', code: 'notObject' }], config: { banner: { text: '' } } });
   });
 });

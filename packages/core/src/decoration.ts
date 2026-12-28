@@ -64,17 +64,19 @@ button:focus-visible { outline: 3px solid #1a5fd0; outline-offset: 2px; }
 `;
 
 export interface DecorationOptions {
-  occasion: Occasion;
+  /** Null for a banner without a decoration. */
+  occasion: Occasion | null;
   style: Style;
   toggle: VisitorToggle;
   zIndex?: number;
   /** The visitor turned it off before. */
   off?: boolean;
   onToggle?: (off: boolean) => void;
-  notice?: NoticeSettings;
-  /** The visitor closed this notice before. */
-  noticeClosed?: boolean;
-  onNoticeClose?: () => void;
+  /** Most important first; only one shows at a time. */
+  notices?: NoticeSettings[];
+  /** The visitor closed these words before. */
+  isNoticeClosed?: (text: string) => boolean;
+  onNoticeClose?: (text: string) => void;
   warn?: (message: string) => void;
 }
 
@@ -125,14 +127,14 @@ async function showPicture(element: HTMLElement, svg: string, fade: boolean): Pr
   while (picture.isConnected && picture.previousSibling) picture.previousSibling.remove();
 }
 
-/** Everything drawn on top of a page for one occasion: particles, frame and the visitor's button. */
+/** Everything drawn on top of a page: the decoration of one occasion with the visitor's button, and the owner's notice. */
 export class Decoration {
   private readonly host = document.createElement('div');
   private readonly layer = document.createElement('div');
   private readonly button = createToggleButton(() => this.toggleOff());
   private readonly narrow = matchMedia(NARROW);
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
-  private readonly occasion: Occasion;
+  private readonly occasion: Occasion | null;
   private style: Style;
   private toggle: VisitorToggle;
   private off: boolean;
@@ -149,7 +151,7 @@ export class Decoration {
     this.toggle = options.toggle;
     this.off = options.off ?? false;
 
-    this.host.dataset.seasonalDecor = this.occasion.id;
+    this.host.dataset.seasonalDecor = this.occasion?.id ?? '';
     this.host.style.setProperty('--seasonal-decor-z', String(options.zIndex ?? DEFAULT_Z_INDEX));
     this.layer.className = 'layer';
     this.layer.setAttribute('aria-hidden', 'true');
@@ -159,16 +161,14 @@ export class Decoration {
     sheet.replaceSync(CSS);
     root.adoptedStyleSheets = [sheet];
     this.notice = new NoticeBar(
-      this.occasion.color,
-      options.noticeClosed ?? false,
-      (byKeyboard) => {
-        options.onNoticeClose?.();
+      options.isNoticeClosed ?? (() => false),
+      (text, byKeyboard) => {
+        options.onNoticeClose?.(text);
         if (byKeyboard) this.button.element.focus({ preventScroll: true });
       },
       () => this.render(),
     );
-    if (options.notice) this.notice.update(options.notice);
-    else this.notice.element.hidden = true;
+    this.notice.update(options.notices ?? []);
     root.append(this.layer, this.notice.element, this.button.element);
 
     this.narrow.addEventListener('change', this.render);
@@ -177,10 +177,10 @@ export class Decoration {
     document.body.append(this.host);
   }
 
-  update(style: Style, toggle: VisitorToggle, notice?: NoticeSettings): void {
+  update(style: Style, toggle: VisitorToggle, notices: NoticeSettings[] = []): void {
     this.style = style;
     this.toggle = toggle;
-    if (notice) this.notice.update(notice);
+    this.notice.update(notices);
     this.render();
   }
 
@@ -203,7 +203,7 @@ export class Decoration {
     const { style } = this;
     const wantsMotion = style.motion && !this.calm.matches && this.particles !== 'failed';
     const wantsFrame = style.frame && style.frameSides.length > 0 && this.frame !== 'failed';
-    const available = (wantsMotion || wantsFrame) && (style.showOnMobile || !this.narrow.matches);
+    const available = this.occasion !== null && (wantsMotion || wantsFrame) && (style.showOnMobile || !this.narrow.matches);
     const shown = available && !this.off;
 
     // A notice stays when there is no decoration, and then there is nothing to turn off.
@@ -261,7 +261,7 @@ export class Decoration {
   private async loadParticles(): Promise<void> {
     this.particles = 'loading';
     try {
-      const { default: art } = await this.occasion.loadParticles();
+      const { default: art } = await this.occasion!.loadParticles();
       this.particles = { art: new ParticleField(art, await loadSprites(art), this.style) };
     } catch (error) {
       this.fail('moving pictures', error);
@@ -273,7 +273,7 @@ export class Decoration {
   private async loadFrame(): Promise<void> {
     this.frame = 'loading';
     try {
-      this.frame = { art: (await this.occasion.loadFrame()).default };
+      this.frame = { art: (await this.occasion!.loadFrame()).default };
     } catch (error) {
       this.fail('frame pictures', error);
       this.frame = 'failed';

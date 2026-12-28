@@ -1,4 +1,6 @@
 import {
+  BANNER_COLOR,
+  BANNER_FIELDS,
   NOTICE_FIELDS,
   OCCASIONS,
   defaultConfig,
@@ -6,7 +8,6 @@ import {
   readConfig,
   styleFor,
   type ConfigIssue,
-  type Notice,
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
@@ -14,10 +15,10 @@ import { isLanguage, type Language } from './i18n.js';
 
 const DRAFT_KEY = 'seasonal-site-effects:draft';
 
-const isDefault = (notice: Notice): boolean =>
-  Object.entries(NOTICE_FIELDS).every(([key, field]) => notice[key as keyof Notice] === field.default);
+const isDefault = (fields: Record<string, { default: unknown }>, values: Record<string, unknown>): boolean =>
+  Object.entries(fields).every(([key, field]) => values[key] === field.default);
 
-/** The text for decor.config.json. It lists every value except empty notices, so opening it again gives the same settings. */
+/** The text for decor.config.json. It lists every value except an empty banner and empty notices, so opening it again gives the same settings. */
 export function toText(config: SiteConfig): string {
   const { mode, fixedOccasion, occasions, ...rest } = config;
   const ordered = {
@@ -26,13 +27,14 @@ export function toText(config: SiteConfig): string {
     ...(mode === 'fixed' ? { fixedOccasion } : {}),
     style: rest.style,
     visitorToggle: rest.visitorToggle,
+    ...(isDefault(BANNER_FIELDS, rest.banner) ? {} : { banner: rest.banner }),
     occasions: Object.fromEntries(
       Object.entries(occasions).map(([id, { style, notice, ...settings }]) => [
         id,
         {
           ...settings,
           ...(Object.keys(style).length ? { style } : {}),
-          ...(isDefault(notice) ? {} : { notice }),
+          ...(isDefault(NOTICE_FIELDS, notice) ? {} : { notice }),
         },
       ]),
     ),
@@ -65,13 +67,21 @@ export function readingWarnings(config: SiteConfig): Warning[] {
   return warnings;
 }
 
-/** The occasions whose notice may be hard to read, leaving out notices that are over. `today` is YYYY-MM-DD. */
-export function faintNotices(config: SiteConfig, today: string): string[] {
-  return OCCASIONS.filter(({ id, color }) => {
-    const { notice } = config.occasions[id]!;
-    if (notice.text === '' || (notice.until !== '' && notice.until < today)) return false;
-    return noticeInk(notice.color || color, notice.opacity).contrast < 4.5;
-  }).map(({ id }) => id);
+/** Which banner: the one for any time, or the one of an occasion. */
+export type BannerId = 'always' | (string & {});
+
+/** The banners that may be hard to read, leaving out those that are over. `today` is YYYY-MM-DD. */
+export function faintBanners(config: SiteConfig, today: string): BannerId[] {
+  const all = [
+    { id: 'always', color: BANNER_COLOR, banner: config.banner },
+    ...OCCASIONS.map(({ id, color }) => ({ id, color, banner: config.occasions[id]!.notice })),
+  ];
+  return all
+    .filter(({ color, banner }) => {
+      if (banner.text === '' || (banner.until !== '' && banner.until < today)) return false;
+      return noticeInk(banner.color || color, banner.opacity).contrast < 4.5;
+    })
+    .map(({ id }) => id);
 }
 
 export interface Draft {

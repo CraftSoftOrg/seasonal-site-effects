@@ -1,5 +1,7 @@
-import type { Notice } from './config.js';
+import { nextMainDay } from './calendar.js';
+import type { Notice, SiteConfig } from './config.js';
 import locales from './locales.json' with { type: 'json' };
+import type { Occasion } from './occasions/index.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -19,10 +21,35 @@ export interface NoticeContent {
   left?: { unit: 'day' | 'hour' | 'minute'; count: number };
 }
 
-/** What a notice says at a moment, or null when there is nothing to say or its last day is over. */
-export function noticeContent({ text, until, countdown }: Notice, mainDay: string | null, now: number): NoticeContent | null {
-  const end = until ? midnight(until, 1) : Infinity;
-  if (!text || now >= end) return null;
+export interface NoticeSettings extends Notice {
+  /** The first day it shows, as YYYY-MM-DD, or empty for no limit. */
+  from: string;
+  /** The main day of the occasion that is showing, as YYYY-MM-DD. */
+  mainDay: string | null;
+}
+
+/** The color of a banner that belongs to no occasion. */
+export const BANNER_COLOR = '#24406b';
+
+/** What can be shown, most important first: the notice of the occasion, then the banner for any time. */
+export function noticesFor(config: SiteConfig, occasion: Occasion | null, now: Date): NoticeSettings[] {
+  const banner = { ...config.banner, color: config.banner.color || BANNER_COLOR, mainDay: null };
+  if (!occasion) return [banner];
+  const settings = config.occasions[occasion.id]!;
+  const { notice } = settings;
+  return [{ ...notice, from: '', color: notice.color || occasion.color, mainDay: nextMainDay(occasion, settings, now) }, banner];
+}
+
+const endOf = (until: string): number => (until ? midnight(until, 1) : Infinity);
+
+/** False when there is nothing to say now or later. */
+export const mayShow = ({ text, from, until }: NoticeSettings, now: number): boolean =>
+  text !== '' && now < endOf(until) && (from === '' || until === '' || from <= until);
+
+/** What a notice says at a moment, or null when there is nothing to say on that day. */
+export function noticeContent({ text, from, until, countdown, mainDay }: NoticeSettings, now: number): NoticeContent | null {
+  const end = endOf(until);
+  if (!text || now >= end || (from && now < midnight(from))) return null;
   const target = countdown === 'until' ? end : countdown === 'mainDay' && mainDay ? midnight(mainDay) : Infinity;
   const left = target - now;
   if (left <= 0 || left === Infinity) return { text };
@@ -52,11 +79,6 @@ export function noticeInk(color: string, opacity: number): { ink: '#fff' | '#000
   return white >= black ? { ink: '#fff', contrast: white } : { ink: '#000', contrast: black };
 }
 
-export interface NoticeSettings extends Notice {
-  /** The main day of the occasion that is showing, as YYYY-MM-DD. */
-  mainDay: string | null;
-}
-
 /** The owner's message. It is information, so it does not depend on whether decorations are turned on. */
 export class NoticeBar {
   readonly element = document.createElement('aside');
@@ -64,15 +86,17 @@ export class NoticeBar {
   private readonly left = document.createElement('b');
   private readonly close = document.createElement('button');
   private timer = 0;
-  private settings: NoticeSettings | null = null;
+  private notices: NoticeSettings[] = [];
+  private shown: NoticeSettings | null = null;
+  /** The words of what the visitor closed on this page. */
+  private readonly closed = new Set<string>();
 
   constructor(
-    /** Used when the owner did not choose a color. */
-    private readonly color: string,
-    private closed: boolean,
+    /** The visitor closed these words on an earlier page. */
+    private readonly wasClosed: (text: string) => boolean,
     /** `byKeyboard`: the focus has to go somewhere else. */
-    private readonly onClose: (byKeyboard: boolean) => void,
-    /** Called when the bar appears or disappears by itself. */
+    private readonly onClose: (text: string, byKeyboard: boolean) => void,
+    /** Called when the bar appears, disappears or changes by itself. */
     private readonly onChange: () => void,
   ) {
     const line = document.createElement('p');
@@ -80,12 +104,14 @@ export class NoticeBar {
     this.close.type = 'button';
     this.close.textContent = '×';
     this.close.addEventListener('click', ({ detail }) => {
-      this.closed = true;
+      const { text } = this.shown!;
+      this.closed.add(text);
       this.refresh();
       this.onChange();
-      this.onClose(detail === 0);
+      this.onClose(text, detail === 0);
     });
     this.element.className = 'notice';
+    this.element.hidden = true;
     this.element.append(line, this.close);
   }
 
@@ -93,19 +119,9 @@ export class NoticeBar {
     return !this.element.hidden;
   }
 
-  update(settings: NoticeSettings): void {
-    this.settings = settings;
-    const { position, textSize, opacity } = settings;
-    const color = settings.color || this.color;
-    const { ink } = noticeInk(color, opacity);
-    Object.assign(this.element.dataset, { position, size: textSize });
-    const { style } = this.element;
-    style.backgroundColor = `rgb(${rgb(color).join(' ')} / ${opacity}%)`;
-    style.color = ink;
-    // Keeps the words readable on whatever shows through.
-    const halo = opacity === 100 ? 'transparent' : ink === '#fff' ? '#000' : '#fff';
-    style.setProperty('--halo', halo);
-    style.textShadow = opacity < 100 ? Array(3).fill(`0 0 3px ${halo}`).join() : '';
+  /** The first one that has something to say is shown. */
+  update(notices: NoticeSettings[]): void {
+    this.notices = notices;
     this.refresh();
   }
 
@@ -115,25 +131,40 @@ export class NoticeBar {
   }
 
   private refresh(): void {
-    const { settings } = this;
-    const content = settings && !this.closed ? noticeContent(settings, settings.mainDay, Date.now()) : null;
-    this.element.hidden = !content;
+    const now = Date.now();
     this.stop();
-    if (!content) return;
+    if (this.notices.some((notice) => mayShow(notice, now) && (notice.from || notice.until || notice.countdown !== 'none'))) {
+      this.timer = window.setInterval(() => {
+        const before = this.shown;
+        this.refresh();
+        if (this.shown !== before) this.onChange();
+      }, REFRESH_MS);
+    }
+
+    const current = this.notices.find((notice) => noticeContent(notice, now));
+    // One that was closed does not make room for the next one: the visitor asked for less.
+    this.shown = current && !this.closed.has(current.text) && !this.wasClosed(current.text) ? current : null;
+    this.element.hidden = !this.shown;
+    if (this.shown) this.show(this.shown, noticeContent(this.shown, now)!);
+  }
+
+  private show({ position, textSize, opacity, color }: NoticeSettings, { text, left }: NoticeContent): void {
+    const { ink } = noticeInk(color, opacity);
+    Object.assign(this.element.dataset, { position, size: textSize });
+    const { style } = this.element;
+    style.backgroundColor = `rgb(${rgb(color).join(' ')} / ${opacity}%)`;
+    style.color = ink;
+    // Keeps the words readable on whatever shows through.
+    const halo = opacity === 100 ? 'transparent' : ink === '#fff' ? '#000' : '#fff';
+    style.setProperty('--halo', halo);
+    style.textShadow = opacity < 100 ? Array(3).fill(`0 0 3px ${halo}`).join() : '';
 
     const texts = document.documentElement.lang.toLowerCase().startsWith('vi') ? locales.vi : locales.en;
     this.element.setAttribute('aria-label', texts.notice);
     this.close.setAttribute('aria-label', texts.closeNotice);
     this.close.title = texts.closeNotice;
     // Always as text, never as HTML: the words come from a file.
-    this.message.textContent = content.text;
-    const { left } = content;
+    this.message.textContent = text;
     this.left.textContent = left ? texts[left.unit][left.count === 1 ? 0 : 1]!.replace('{n}', String(left.count)) : '';
-    if (settings!.until || left) {
-      this.timer = window.setInterval(() => {
-        this.refresh();
-        if (!this.visible) this.onChange();
-      }, REFRESH_MS);
-    }
   }
 }
