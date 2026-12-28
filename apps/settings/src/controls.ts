@@ -114,6 +114,17 @@ export function days(
   };
 }
 
+export function color(label: string, read: () => string, write: (value: string) => void): Control {
+  const id = newId();
+  const input = h('input', { type: 'color', id, oninput: () => write(input.value) });
+  return {
+    element: h('div', { class: 'field color' }, h('label', { for: id }, label), input),
+    refresh: () => {
+      if (read() && input.value !== read()) input.value = read();
+    },
+  };
+}
+
 /** One line of text or a date. The value may come back changed, so it is only shown again after the field is left. */
 export function field(
   type: 'text' | 'date',

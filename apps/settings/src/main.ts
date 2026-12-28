@@ -18,7 +18,7 @@ import {
   type SiteConfig,
   type Style,
 } from '../../../packages/core/src/settings.js';
-import { choice, days, field as input, several, slider, toggle, type Control } from './controls.js';
+import { choice, color, days, field as input, several, slider, toggle, type Control } from './controls.js';
 import { h } from './dom.js';
 import { LANGUAGES, formatDate, translator, type Language, type TextKey, type Translate } from './i18n.js';
 import type { Background, PreviewMessage } from './preview-message.js';
@@ -342,8 +342,15 @@ function noticeGroup(): Control {
   const notice = () => settingsOf(view.occasion).notice;
   const set = (values: Partial<Notice>) => change((draft) => Object.assign(draft.occasions[view.occasion]!.notice, values));
   const hasText = () => notice().text !== '';
-  const { text, countdown, position } = NOTICE_FIELDS;
+  const { text, countdown, position, opacity, textSize } = NOTICE_FIELDS;
   const mainDay = h('p', { class: 'note' });
+  const spots = choice(
+    t('message.position'),
+    position.values.map((value) => [value, t(`message.position.${value}`)]),
+    () => notice().position,
+    (value) => set({ position: value }),
+  );
+  spots.element.classList.add('spots');
   const parts = [
     input('text', t('message.text'), () => notice().text, (value) => set({ text: value.replace(/\s+/g, ' ').trimStart() }), {
       hint: t('message.hint', { max: String(text.max) }),
@@ -385,12 +392,29 @@ function noticeGroup(): Control {
       },
       () => hasText() && notice().countdown === 'mainDay',
     ),
+    shownWhen(spots, hasText),
+    shownWhen(
+      { element: h('p', { class: 'note' }, t('message.position.phone')), refresh: () => {} },
+      () => hasText() && /left|right/.test(notice().position),
+    ),
     shownWhen(
       choice(
-        t('message.position'),
-        position.values.map((value) => [value, t(`message.position.${value}`)]),
-        () => notice().position,
-        (value) => set({ position: value }),
+        t('message.color'),
+        [['occasion', t('message.color.occasion')], ['own', t('message.color.own')]],
+        () => (notice().color ? 'own' : 'occasion'),
+        // Starts from the color that is showing, so nothing jumps.
+        (value) => set({ color: value === 'own' ? selected().color : '' }),
+      ),
+      hasText,
+    ),
+    shownWhen(color(t('message.color.pick'), () => notice().color, (value) => set({ color: value })), () => hasText() && notice().color !== ''),
+    shownWhen(slider(t('message.opacity'), opacity, () => notice().opacity, (value) => set({ opacity: value })), hasText),
+    shownWhen(
+      choice(
+        t('message.textSize'),
+        textSize.values.map((value) => [value, t(`size.${value}`)]),
+        () => notice().textSize,
+        (value) => set({ textSize: value }),
       ),
       hasText,
     ),

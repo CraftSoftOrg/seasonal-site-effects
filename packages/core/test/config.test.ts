@@ -33,9 +33,12 @@ describe('fields', () => {
   });
 
   it('has the limits of the schema for a notice', () => {
-    const { text, until, countdown, position } = schema.$defs.notice.properties;
+    const { text, until, countdown, position, color, opacity, textSize } = schema.$defs.notice.properties;
     expect([NOTICE_FIELDS.text.max, NOTICE_FIELDS.text.default, NOTICE_FIELDS.until.default]).toEqual([text.maxLength, text.default, until.default]);
     expect([NOTICE_FIELDS.countdown.values, NOTICE_FIELDS.position.values]).toEqual([countdown.enum, position.enum]);
+    expect(NOTICE_FIELDS.color.default).toBe(color.default);
+    expect([NOTICE_FIELDS.opacity.min, NOTICE_FIELDS.opacity.max, NOTICE_FIELDS.opacity.default]).toEqual([opacity.minimum, opacity.maximum, opacity.default]);
+    expect([NOTICE_FIELDS.textSize.values, NOTICE_FIELDS.textSize.default]).toEqual([textSize.enum, textSize.default]);
     expect([NOTICE_FIELDS.countdown.default, NOTICE_FIELDS.position.default]).toEqual([countdown.default, position.default]);
   });
 

@@ -231,7 +231,7 @@ test('FR-051: a notice is written for one occasion, previewed and copied', async
   await page.getByLabel(vi['message.until']!).fill('2027-02-03');
   await pick(page, vi['message.countdown']!, vi['message.countdown.until']!);
   await expect(notice.locator('b')).toHaveText('Còn 39 ngày');
-  expect((await settings(page)).occasions.tet.notice).toEqual({ text: words, until: '2027-02-03', countdown: 'until', position: 'top' });
+  expect((await settings(page)).occasions.tet.notice).toEqual({ text: words, until: '2027-02-03', countdown: 'until', position: 'top', color: '', opacity: 100, textSize: 'medium' });
   expect((await settings(page)).occasions.christmas.notice).toBeUndefined();
 
   // Closing it in the preview is only a trial.
@@ -243,6 +243,43 @@ test('FR-051: a notice is written for one occasion, previewed and copied', async
   await page.getByRole('button', { name: /Trung thu/ }).click();
   await expect(notice).toBeHidden();
   await expect(page.getByLabel(vi['message.text']!, { exact: true })).toHaveValue('');
+});
+
+test('FR-055: the look of a notice is set, previewed, copied and warned about', async ({ page }) => {
+  await open(page);
+  const notice = shown(page).locator('.notice');
+  const strength = page.getByLabel(vi['message.opacity']!);
+  const picker = page.getByLabel(vi['message.color.pick']!);
+  await expect(strength).toBeHidden();
+  await page.getByLabel(vi['message.text']!, { exact: true }).fill('Sale');
+  await expect(notice).toHaveCSS('background-color', 'rgb(179, 32, 42)');
+
+  await expect(picker).toBeHidden();
+  await pick(page, vi['message.color']!, vi['message.color.own']!);
+  await expect(picker).toHaveValue('#b3202a');
+  await picker.fill('#ffee99');
+  await expect(notice).toHaveCSS('background-color', 'rgb(255, 238, 153)');
+  await expect(notice).toHaveCSS('color', 'rgb(0, 0, 0)');
+
+  await expect(page.getByText(vi['message.position.phone']!)).toBeHidden();
+  await pick(page, vi['message.position']!, vi['message.position.bottom-right']!);
+  await expect(page.getByText(vi['message.position.phone']!)).toBeVisible();
+  await pick(page, vi['message.textSize']!, vi['size.large']!);
+  await expect(notice).toHaveCSS('font-size', '18px');
+
+  const warning = page.getByText(vi['warning.notice']!);
+  await expect(warning).toHaveCount(0);
+  await strength.fill('40');
+  await expect(warning).toBeVisible();
+  await expect(notice).toHaveCSS('background-color', 'rgba(255, 238, 153, 0.4)');
+  expect((await settings(page)).occasions.tet.notice).toEqual({ text: 'Sale', until: '', countdown: 'none', position: 'bottom-right', color: '#ffee99', opacity: 40, textSize: 'large' });
+  await strength.fill('100');
+  await expect(warning).toHaveCount(0);
+
+  await pick(page, vi['message.color']!, vi['message.color.occasion']!);
+  await expect(notice).toHaveCSS('background-color', 'rgb(179, 32, 42)');
+  expect((await settings(page)).occasions.tet.notice.color).toBe('');
+  expect((await settings(page)).occasions.christmas.notice).toBeUndefined();
 });
 
 test('FR-051: the page says when a notice is over, or ends too early', async ({ page }) => {

@@ -37,20 +37,29 @@ button:focus-visible { outline: 3px solid #1a5fd0; outline-offset: 2px; }
 .notice {
   position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; display: flex; align-items: center; gap: 8px;
   width: max-content; max-width: min(620px, calc(100% - 112px)); padding: 6px 6px 6px 16px;
-  pointer-events: auto; border-radius: 12px; color: #fff; background: var(--color); box-shadow: 0 0 0 1px #fff9, 0 4px 16px #0004;
+  pointer-events: auto; border-radius: 12px; box-shadow: 0 0 0 1px #fff9, 0 4px 16px #0004;
   font: 15px/1.4 system-ui, sans-serif;
 }
+.notice[data-size=small] { font-size: 13px; }
+.notice[data-size=large] { font-size: 18px; }
 .notice[hidden] { display: none; }
-.notice[data-position=top] { top: 12px; }
-.notice[data-position=bottom] { bottom: 12px; }
+.notice[data-position^=top] { top: 12px; }
+.notice[data-position^=bottom] { bottom: 12px; }
+@media not all and ${NARROW} {
+  .notice[data-position$=left] { left: 12px; transform: none; }
+  .notice[data-position$=right] { left: auto; right: 12px; transform: none; }
+  /* Next to the button when both are in the same corner. */
+  .notice[data-beside][data-position$=left] { left: 58px; }
+  .notice[data-beside][data-position$=right] { right: 58px; }
+}
 .notice p { margin: 0; overflow-wrap: anywhere; }
 .notice b { margin-left: 8px; white-space: nowrap; }
 .notice button {
   flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
   font: 22px/1 system-ui, sans-serif; color: inherit; background: none;
 }
-.notice button:hover { background: #fff3; }
-.notice button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.notice button:hover { background: #8886; }
+.notice button:focus-visible { outline-color: currentColor; outline-offset: -3px; }
 @media print { :host { display: none !important; } }
 `;
 
@@ -203,6 +212,7 @@ export class Decoration {
     this.button.element.hidden = !hasButton;
     this.button.element.style.display = hasButton ? '' : 'none';
     this.button.update(this.off, this.toggle.corner);
+    this.notice.element.toggleAttribute('data-beside', hasButton && this.toggle.corner === this.notice.element.dataset.position);
     this.layer.style.opacity = String(style.opacity / 100);
 
     // Pictures are only downloaded once they are going to be seen.

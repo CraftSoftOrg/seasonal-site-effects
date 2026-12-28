@@ -18,7 +18,7 @@ Mở `https://website-cua-ban/?decor-preview=tet` để xem ngay mà không cầ
 
 Bốn mùa tắt sẵn. Muốn hiện thì bật ở trang setting; gặp ngày lễ thì mùa nhường cho lễ.
 
-**Thông báo theo dịp.** Ở trang setting, chọn một dịp rồi viết tối đa 120 ký tự, ví dụ "Shop nghỉ Tết từ 28 đến mùng 6". Thông báo chỉ hiện trong dịp đó, đếm ngược được và tự ẩn sau ngày cuối. Khách đóng thì không hiện lại cho đến khi đóng tab. Chữ này ai xem website cũng đọc được, nên đừng ghi mã giảm giá riêng cho một người.
+**Thông báo theo dịp.** Ở trang setting, chọn một dịp rồi viết tối đa 120 ký tự, ví dụ "Shop nghỉ Tết từ 28 đến mùng 6". Thông báo chỉ hiện trong dịp đó, đếm ngược được và tự ẩn sau ngày cuối. Khách đóng thì không hiện lại cho đến khi đóng tab. Khung chỉnh được màu, vị trí (sáu chỗ), cỡ chữ và độ đậm của nền; chữ tự đổi trắng hoặc đen theo màu khung. Chữ này ai xem website cũng đọc được, nên đừng ghi mã giảm giá riêng cho một người.
 
 **Viền nở dần.** Bật mục "Viền nở dần khi cuộn trang": viền thưa ở đầu trang và nở đủ khi khách đọc đến cuối. Tắt sẵn.
 

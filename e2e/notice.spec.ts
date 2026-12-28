@@ -109,3 +109,54 @@ for (const position of ['top', 'bottom'] as const) {
     await expect(page.locator('#ordered')).toHaveText('1');
   });
 }
+
+const PLACES = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const;
+for (const position of PLACES) {
+  test(`FR-054: a notice at ${position} is in its place and never on the button`, async ({ page }) => {
+    const text = 'Nghỉ lễ đến hết tuần '.repeat(6).slice(0, 120);
+    for (const width of [1280, 768, 767, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      for (const [size, words] of [['small', 'Sale'], ['large', text]] as const) {
+        for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+          await page.unrouteAll();
+          await visit(page, { date: '2027-02-01', config: { ...tet({ text: words, position, textSize: size, countdown: 'mainDay' }), visitorToggle: { corner } } });
+          await expect(decor(page).notice).toBeVisible();
+          await expect(decor(page).button).toBeVisible();
+          const box = (await decor(page).notice.boundingBox())!;
+          const button = (await decor(page).button.boundingBox())!;
+          const apart = box.x >= button.x + button.width || button.x >= box.x + box.width || box.y >= button.y + button.height || button.y >= box.y + box.height;
+          expect(apart, `${width} px, ${size}, button ${corner}`).toBe(true);
+          expect(box.x).toBeGreaterThanOrEqual(12);
+          expect(box.x + box.width).toBeLessThanOrEqual(width - 12);
+          expect(position.startsWith('top') ? box.y : 640 - box.y - box.height).toBeCloseTo(12, 0);
+
+          const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+          const inset = corner === position ? 58 : 12;
+          if (width < 768 || !position.includes('-')) expect(Math.abs(box.x + box.width / 2 - viewport / 2)).toBeLessThan(9);
+          else if (position.endsWith('left')) expect(box.x).toBeCloseTo(inset, 0);
+          else expect(Math.abs(viewport - box.x - box.width - inset)).toBeLessThan(17);
+        }
+      }
+    }
+  });
+}
+
+test('FR-054: color, strength and text size are shown, and the words turn black on a light color', async ({ page }) => {
+  const look = () =>
+    decor(page).notice.evaluate((bar) => {
+      const { backgroundColor, color, fontSize, textShadow, opacity } = getComputedStyle(bar);
+      return { backgroundColor, color, fontSize, shadow: textShadow !== 'none', opacity };
+    });
+  await visit(page, { date: '2027-02-01', config: tet({ color: '#ffee99', opacity: 70, textSize: 'large' }) });
+  await expect(decor(page).notice).toBeVisible();
+  expect(await look()).toEqual({ backgroundColor: 'rgba(255, 238, 153, 0.7)', color: 'rgb(0, 0, 0)', fontSize: '18px', shadow: true, opacity: '1' });
+
+  // A config from before these settings, and one with a bad color.
+  for (const values of [{}, { color: 'red;position:static' }]) {
+    await page.unrouteAll();
+    await visit(page, { date: '2027-02-01', config: tet(values) });
+    await expect(decor(page).notice).toBeVisible();
+    expect(await look()).toEqual({ backgroundColor: 'rgb(179, 32, 42)', color: 'rgb(255, 255, 255)', fontSize: '15px', shadow: false, opacity: '1' });
+    await expect(decor(page).notice).toHaveAttribute('data-position', 'bottom');
+  }
+});

@@ -2,5 +2,6 @@
 export * from './config.js';
 export { nextMainDay, nextPeriod, type Period } from './calendar.js';
 export { Decoration } from './decoration.js';
+export { noticeInk } from './notice.js';
 export { OCCASIONS, type Occasion } from './occasions/index.js';
 export { DEFAULT_CONFIG_URL, PREVIEW_PARAMETER } from './start.js';

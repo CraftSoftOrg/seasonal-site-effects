@@ -31,7 +31,7 @@ describe('copied text', () => {
       mode: 'off',
       style: { opacity: 35, area: 'edge', frameSides: ['left', 'bottom'], motion: false },
       visitorToggle: { visible: false, corner: 'top-left' },
-      occasions: { tet: { daysBefore: 3, style: { density: 'high' } }, christmas: { enabled: false, notice: { text: 'Sale <b>50%</b>', until: '2027-12-24', countdown: 'until', position: 'top' } } },
+      occasions: { tet: { daysBefore: 3, style: { density: 'high' } }, christmas: { enabled: false, notice: { text: 'Sale <b>50%</b>', until: '2027-12-24', countdown: 'until', position: 'top-right', color: '#ffee99', opacity: 70, textSize: 'large' } } },
     }),
   };
   it.each(Object.entries(samples))('opens again with the same settings: %s', (_name, sample) => {
@@ -70,4 +70,11 @@ describe('readingWarnings', () => {
   it('looks at the values of a single occasion too', () => {
     expect(readingWarnings(config({ occasions: { tet: { style: { opacity: 100 } } } }))).toEqual(['opacity']);
   });
+});
+
+it('warns about a notice that may be hard to read, only when it says something', () => {
+  const warnings = (notice: object) => readingWarnings(config({ occasions: { tet: { notice } } }));
+  expect(warnings({ text: 'Hi', opacity: 40 })).toEqual(['notice']);
+  expect(warnings({ text: 'Hi' })).toEqual([]);
+  expect(warnings({ opacity: 40 })).toEqual([]);
 });

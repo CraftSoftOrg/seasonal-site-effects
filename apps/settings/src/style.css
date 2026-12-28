@@ -59,6 +59,10 @@ legend, .slider label, .days label, .words label { padding: 0; font-size: 15px; 
 legend { margin-bottom: 7px; }
 .options { display: flex; flex-wrap: wrap; gap: 6px; }
 .corners .options { display: grid; grid-template-columns: 1fr 1fr; }
+.spots .options { display: grid; grid-template-columns: repeat(3, 1fr); }
+.color { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.color label { font-size: 15px; }
+.color input { flex: none; width: 64px; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); cursor: pointer; }
 .options label { position: relative; flex: 1 0 auto; cursor: pointer; }
 .options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .options span { display: block; padding: 7px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); text-align: center; font-size: 15px; }

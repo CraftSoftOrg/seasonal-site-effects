@@ -30,6 +30,28 @@ export function noticeContent({ text, until, countdown }: Notice, mainDay: strin
   return { text, left: { unit, count: Math.ceil(left / length) } };
 }
 
+type Rgb = [number, number, number];
+const rgb = (color: string): Rgb => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) as Rgb;
+
+function luminance(color: Rgb): number {
+  const [r, g, b] = color.map((value) => {
+    const share = value / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/**
+ * White or black words, whichever is easier to read on a background, and how much they stand out (WCAG contrast).
+ * A see-through background is judged on a white and on a black page, and the worst of the two counts.
+ */
+export function noticeInk(color: string, opacity: number): { ink: '#fff' | '#000'; contrast: number } {
+  const backs = [255, 0].map((page) => luminance(rgb(color).map((value) => page + (value - page) * (opacity / 100)) as Rgb));
+  const white = Math.min(...backs.map((back) => 1.05 / (back + 0.05)));
+  const black = Math.min(...backs.map((back) => (back + 0.05) / 0.05));
+  return white >= black ? { ink: '#fff', contrast: white } : { ink: '#000', contrast: black };
+}
+
 export interface NoticeSettings extends Notice {
   /** The main day of the occasion that is showing, as YYYY-MM-DD. */
   mainDay: string | null;
@@ -45,7 +67,8 @@ export class NoticeBar {
   private settings: NoticeSettings | null = null;
 
   constructor(
-    color: string,
+    /** Used when the owner did not choose a color. */
+    private readonly color: string,
     private closed: boolean,
     /** `byKeyboard`: the focus has to go somewhere else. */
     private readonly onClose: (byKeyboard: boolean) => void,
@@ -63,7 +86,6 @@ export class NoticeBar {
       this.onClose(detail === 0);
     });
     this.element.className = 'notice';
-    this.element.style.setProperty('--color', color);
     this.element.append(line, this.close);
   }
 
@@ -73,7 +95,15 @@ export class NoticeBar {
 
   update(settings: NoticeSettings): void {
     this.settings = settings;
-    this.element.dataset.position = settings.position;
+    const { position, textSize, opacity } = settings;
+    const color = settings.color || this.color;
+    const { ink } = noticeInk(color, opacity);
+    Object.assign(this.element.dataset, { position, size: textSize });
+    const { style } = this.element;
+    style.backgroundColor = `rgb(${rgb(color).join(' ')} / ${opacity}%)`;
+    style.color = ink;
+    // Keeps the words readable on whatever shows through.
+    style.textShadow = opacity < 100 ? Array(3).fill(`0 0 3px ${ink === '#fff' ? '#000' : '#fff'}`).join() : '';
     this.refresh();
   }
 

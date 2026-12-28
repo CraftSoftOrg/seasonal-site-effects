@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, readConfig, type Notice } from '../src/config.js';
 import { nextMainDay } from '../src/calendar.js';
-import { noticeContent } from '../src/notice.js';
+import { noticeContent, noticeInk } from '../src/notice.js';
 import { OCCASIONS } from '../src/occasions/index.js';
 
-const notice = (values: Partial<Notice>): Notice => ({ text: 'Hello', until: '', countdown: 'none', position: 'bottom', ...values });
+const notice = (values: Partial<Notice>): Notice => ({ ...defaultConfig().occasions.tet!.notice, text: 'Hello', ...values });
 const at = (time: string) => new Date(time).getTime();
 const left = (values: Partial<Notice>, mainDay: string | null, time: string) => noticeContent(notice(values), mainDay, at(time))?.left;
 
@@ -68,10 +68,45 @@ describe('a notice in a config', () => {
   });
 });
 
-describe('the color behind a notice', () => {
-  const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  it.each(OCCASIONS.map(({ id, color }) => [id, color]))('of %s keeps white text readable', (_id, color) => {
-    const [r, g, b] = [1, 3, 5].map((i) => linear(parseInt(color!.slice(i, i + 2), 16) / 255));
-    expect(1.05 / (0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05)).toBeGreaterThanOrEqual(4.5);
+describe('the look of a notice in a config', () => {
+  const read = (values: object) => readConfig({ version: 1, occasions: { tet: { notice: values } } });
+  it('takes the place names of older configs', () => {
+    for (const position of ['top', 'bottom']) expect(read({ position })).toMatchObject({ issues: [], config: { occasions: { tet: { notice: { position } } } } });
+  });
+  it('takes a color in any case', () => {
+    const { config, issues } = read({ color: '#FFEE99' });
+    expect([config.occasions.tet!.notice.color, issues]).toEqual(['#ffee99', []]);
+  });
+  it.each(['red', '#fff', '#12345g', '#ffee99;position:static', 'url(//x)', '#ffee99\n', 0xffee99, null])('refuses %j as a color', (color) => {
+    const { config, issues } = read({ color });
+    expect(config.occasions.tet!.notice.color).toBe('');
+    expect(issues).toMatchObject([{ path: 'occasions.tet.notice.color', code: 'wrongValue' }]);
+  });
+  it('keeps the background visible', () => {
+    expect(read({ opacity: 0 }).config.occasions.tet!.notice.opacity).toBe(40);
+  });
+});
+
+describe('noticeInk', () => {
+  it.each(OCCASIONS.map(({ id, color }) => [id, color]))('is white and readable on the color of %s', (_id, color) => {
+    const { ink, contrast } = noticeInk(color!, 100);
+    expect(ink).toBe('#fff');
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  });
+  it('is black on a light color', () => {
+    expect(noticeInk('#ffee99', 100).ink).toBe('#000');
+  });
+  it('knows the contrast of white on black, and of black on white', () => {
+    expect(noticeInk('#000000', 100)).toEqual({ ink: '#fff', contrast: 21 });
+    expect(noticeInk('#ffffff', 100)).toEqual({ ink: '#000', contrast: 21 });
+  });
+  it('is readable on every solid color', () => {
+    const levels = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, '0'));
+    const worst = Math.min(...levels.flatMap((r) => levels.flatMap((g) => levels.map((b) => noticeInk(`#${r}${g}${b}`, 100).contrast))));
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+  });
+  it('counts the page behind a see-through background', () => {
+    expect(noticeInk('#b3202a', 100).contrast).toBeGreaterThan(noticeInk('#b3202a', 80).contrast);
+    expect(noticeInk('#b3202a', 40).contrast).toBeLessThan(4.5);
   });
 });

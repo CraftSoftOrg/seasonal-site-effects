@@ -9,7 +9,9 @@ type Field =
   | { type: 'list'; values: readonly string[]; default: readonly string[] }
   | { type: 'text'; max: number; default: string }
   /** YYYY-MM-DD, or empty for none. */
-  | { type: 'date'; default: string };
+  | { type: 'date'; default: string }
+  /** #rrggbb, or empty for the color of the occasion. */
+  | { type: 'color'; default: string };
 
 type ValueOf<F> = F extends { type: 'boolean' }
   ? boolean
@@ -19,7 +21,7 @@ type ValueOf<F> = F extends { type: 'boolean' }
       ? V
       : F extends { type: 'list'; values: readonly (infer V)[] }
         ? V[]
-        : F extends { type: 'text' | 'date' }
+        : F extends { type: 'text' | 'date' | 'color' }
           ? string
           : never;
 type Values<T> = { -readonly [K in keyof T]: ValueOf<T[K]> };
@@ -50,7 +52,12 @@ export const NOTICE_FIELDS = {
   text: { type: 'text', max: 120, default: '' },
   until: { type: 'date', default: '' },
   countdown: { type: 'enum', values: ['none', 'mainDay', 'until'], default: 'none' },
-  position: { type: 'enum', values: ['bottom', 'top'], default: 'bottom' },
+  /** In the middle of the edge on narrow screens, whatever the side. */
+  position: { type: 'enum', values: ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'], default: 'bottom' },
+  color: { type: 'color', default: '' },
+  /** Of the background only; the words stay solid. */
+  opacity: { type: 'integer', min: 40, max: 100, default: 100 },
+  textSize: { type: 'enum', values: ['small', 'medium', 'large'], default: 'medium' },
 } as const satisfies Record<string, Field>;
 
 export const MODES = ['auto', 'fixed', 'off'] as const;
@@ -140,6 +147,9 @@ function readValue(field: Field, value: unknown, path: string, fallback: unknown
       break;
     case 'date':
       if (value === '' || (typeof value === 'string' && isDate(value))) return value;
+      break;
+    case 'color':
+      if (typeof value === 'string' && /^(#[0-9a-f]{6})?$/i.test(value)) return value.toLowerCase();
   }
   report(path, 'wrongValue', fallback);
   return copy(fallback);
@@ -189,7 +199,7 @@ function upgrade(raw: Raw, migrations: Record<number, Migration>, report: Report
 
 /**
  * Turns anything into a complete, safe config and lists every problem found.
- * Only booleans, integers, dates, names from fixed lists and the text of a notice get through.
+ * Only booleans, integers, dates, colors, names from fixed lists and the text of a notice get through.
  * That text is only ever shown as text, so a config can never carry code or addresses that do something.
  */
 export function readConfig(
