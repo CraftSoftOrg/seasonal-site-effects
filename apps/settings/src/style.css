@@ -143,3 +143,4 @@ dialog label { display: block; font-weight: 600; }
   .finish { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .switch input { transition: none; } }
+@media (max-width: 440px) { .banners .options label:nth-child(n + 5) { grid-column: span 6; } }
