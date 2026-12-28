@@ -10,10 +10,10 @@ Mọi hình nằm ở `packages/core/src/occasions/*/*.svg` và do `scripts/draw
 | Tết | Cánh mai, cánh đào, hoa mai | Cành mai, cành đào, cánh hoa rụng |
 | Trung thu | Sao, đốm sáng | Đèn ông sao, lồng đèn, mây |
 | Noel | Bông tuyết, hạt tuyết | Dây thông có đèn, đồi tuyết |
-| Xuân | Cánh và hoa anh đào | Anh đào rủ, đồng cỏ có hoa |
-| Hạ | Đốm nắng, hoa sứ | Mặt trời, lá cọ, sóng biển |
+| Xuân | Cánh và hoa anh đào | Cành anh đào hai góc, đồng cỏ có tulip, cúc, oải hương, bướm |
+| Hạ | Đốm nắng, hoa sứ | Mặt trời, lá cọ và trầu bà, hoa dâm bụt, bãi biển, thuyền buồm |
 | Thu | Lá phong ba màu | Dây lá phong, thảm lá |
-| Đông | Tinh thể tuyết, hạt tuyết | Băng rủ, chuỗi bông tuyết, rừng thông phủ tuyết |
+| Đông | Tinh thể tuyết, hạt tuyết | Cành linh sam phủ tuyết có quả thông và băng rủ, cây thông, đồi tuyết, nhà gỗ, người tuyết |
 
 Chi tiết nở được khi khách cuộn trang (`bloom`) nằm giữa hai dấu `<!--o-->` và `<!--/o-->`; hàm `opens` trong script đặt các dấu này.
 

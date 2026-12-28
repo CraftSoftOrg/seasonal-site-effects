@@ -1,14 +1,16 @@
 import type { FramePiece } from '../types.js';
-import palmSideLeft from './palm-side-left.svg?raw';
-import palmSideRight from './palm-side-right.svg?raw';
-import palmTop from './palm-top.svg?raw';
-import sea from './sea.svg?raw';
+import beach from './beach.svg?raw';
+import boat from './boat.svg?raw';
 import sun from './sun.svg?raw';
+import tropicalLeft from './tropical-left.svg?raw';
+import tropicalRight from './tropical-right.svg?raw';
+import tropicalTop from './tropical-top.svg?raw';
 
 export default [
-  { side: 'top', svg: sun, width: 150, height: 120, align: 'start' },
-  { side: 'top', svg: palmTop, width: 300, height: 130, align: 'end' },
-  { side: 'left', svg: palmSideLeft, width: 110, height: 340, align: 'end' },
-  { side: 'right', svg: palmSideRight, width: 110, height: 340, align: 'end' },
-  { side: 'bottom', svg: sea, width: 360, height: 50, align: 'repeat' },
+  { side: 'top', svg: sun, width: 210, height: 180, align: 'start' },
+  { side: 'top', svg: tropicalTop, width: 400, height: 170, align: 'end' },
+  { side: 'bottom', svg: beach, width: 760, height: 84, align: 'repeat' },
+  { side: 'bottom', svg: boat, width: 400, height: 84, align: 'start' },
+  { side: 'left', svg: tropicalLeft, width: 130, height: 370, align: 'end' },
+  { side: 'right', svg: tropicalRight, width: 130, height: 370, align: 'end' },
 ] satisfies FramePiece[];

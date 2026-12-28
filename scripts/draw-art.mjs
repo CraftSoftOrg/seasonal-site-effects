@@ -311,145 +311,332 @@ save(
   `<defs><radialGradient id="g" cx=".4" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#cfe4f7"/><stop offset="1" stop-color="#96bfe4"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#g)"/>`,
 );
 
-// ---- Spring: weeping cherry blossom, paler than the Tet peach ----
+// ---- Shared by the seasons: limbs that grow, and shapes with a light and a dark side ----
 
-const CHERRY = { petal: '#fcd3df', edge: '#e79bb3', heart: '#cf6a8c', bud: '#ea8fac' };
-const SPRING_LEAF = '#9cc06a';
-const cherryDefs =
-  `<defs><g id="f">${blossom(CHERRY, 11)}</g><path id="b" d="M0 0Q-4 5 0 10Q4 5 0 0Z" fill="${CHERRY.bud}"/>` +
-  `<path id="l" d="M0 0Q-4 -7 0 -15Q4 -7 0 0Z" fill="${SPRING_LEAF}"/></defs>`;
-
-/** A thin twig hanging from (x, y), blossoms closer together near its end. */
-function weepingTwig(next, x, y, length) {
-  const lean = (next() - 0.5) * 26;
-  const pointAt = (t) => [x + lean * t * t, y + length * t];
-  const [ex, ey] = pointAt(1);
-  let body = `<path d="M${n(x)} ${n(y)}Q${n(x)} ${n(y + length * 0.5)} ${n(ex)} ${n(ey)}" fill="none" stroke="#8a6352" stroke-width="1.5"/>`;
-  for (let gone = 10 + next() * 8; gone < length; gone += 11 + next() * 8) {
-    const [px, py] = pointAt(gone / length);
-    const side = next() < 0.5 ? -1 : 1;
-    if (next() < 0.28) body += use('l', px, py, side * (60 + next() * 60), 0.8);
-    body += opens(use('f', px + side * next() * 6, py, next() * 72, 0.5 + next() * 0.4));
+/** Points along a bending line: [x, y, heading, width]. It ends early at `floor`, so nothing is cut off. */
+function limb(next, x, y, angle, length, bend, width, floor) {
+  const steps = Math.max(4, Math.round(length / 9));
+  const points = [[x, y, angle, width]];
+  let heading = angle;
+  for (let i = 1; i <= steps; i += 1) {
+    // Wavers, but always comes back to its own curve.
+    heading += (angle + (bend * i) / steps - heading) * 0.35 + (next() - 0.5) * 0.24;
+    const [dx, dy] = polar(heading, length / steps);
+    x += dx;
+    y += dy;
+    if (y > floor) break;
+    points.push([x, y, heading, width * (1 - (i / steps) * 0.85)]);
   }
-  return body + use('b', ex, ey, 0, 0.9);
+  return points;
 }
 
-{
-  const next = random(41);
-  const lengths = [62, 92, 48, 78, 40, 86, 58, 98, 52, 74, 44, 82];
-  const twigs = lengths.map((length, i) => weepingTwig(next, 18 + i * 35, 6 + 4 * Math.sin(i), length)).join('');
-  const bough = `<path d="M-105 5Q-52 -1 0 5T105 5T210 5T315 5T420 5T525 5" fill="none" stroke="#7b5646" stroke-width="5"/>`;
-  save('spring/weeping-cherry.svg', 420, 120, cherryDefs + bough + twigs, true);
+/** The outline of a limb, thinner towards its end. `lift` moves it up, for the snow on top. */
+function limbPath(points, grow = 1, lift = 0) {
+  const side = (sign) =>
+    points.map(([x, y, heading, width]) => {
+      const [dx, dy] = polar(heading + (sign * Math.PI) / 2, Math.max(0.6, (width * grow) / 2));
+      return `${n(x + dx)} ${n(y + dy - width * lift)}`;
+    });
+  return `M${side(1).join('L')}L${side(-1).reverse().join('L')}Z`;
 }
-{
-  const next = random(17);
-  let body = cherryDefs + `<path d="M35 0Q43 47 35 95T35 190T35 285T35 380" fill="none" stroke="#8a6352" stroke-width="2"/>`;
-  for (let y = 8; y < 376; y += 15) {
-    const side = (y / 15) % 2 < 1 ? -1 : 1;
-    if (next() < 0.5) body += use('l', 36, y, side * (50 + next() * 50), 1.1);
-    body += opens(use('f', 36 + side * (4 + next() * 13), y, next() * 72, 0.65 + next() * 0.5));
+
+const gradient = (id, stops, line = 'x2="0" y2="1"') =>
+  `<linearGradient id="${id}" ${line}>${stops.map(([at, color, alpha]) => `<stop offset="${at}" stop-color="${color}"${alpha === undefined ? '' : ` stop-opacity="${alpha}"`}/>`).join('')}</linearGradient>`;
+const radial = (id, r, stops) =>
+  `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${r}">${stops.map(([at, color, alpha]) => `<stop offset="${at}" stop-color="${color}"${alpha === undefined ? '' : ` stop-opacity="${alpha}"`}/>`).join('')}</radialGradient>`;
+const mirrored = (width, body) => `<g transform="matrix(-1 0 0 1 ${width} 0)">${body}</g>`;
+const TURNS = [0, 72, 144, 216, 288];
+
+// ---- Spring: cherry boughs in the corners, a flowering meadow ----
+
+const SPRING_LEAF = '#8fbb5c';
+/** Open flowers in two tints, one seen from the side, a bud and a leaf. */
+const cherryDefs = (() => {
+  const flower = (id, tint) => {
+    const stamens = Array.from({ length: 9 }, (_, i) => polar((i / 9) * Math.PI * 2, i % 2 ? 5.4 : 4));
+    return (
+      radial(`${id}g`, 12, tint) +
+      `<g id="${id}"><g fill="url(#${id}g)" stroke="#e88fac" stroke-width=".5">${TURNS.map((turn) => `<path d="${petalPath(12)}" transform="rotate(${turn})"/>`).join('')}</g>` +
+      `<path d="${stamens.map(([x, y]) => `M0 0L${n(x)} ${n(y)}`).join('')}" stroke="#c9466f" stroke-width=".5"/>${stamens.map(([x, y]) => `<circle cx="${n(x)}" cy="${n(y)}" r=".8" fill="#f3b63f"/>`).join('')}</g>`
+    );
+  };
+  return (
+    '<defs>' +
+    flower('f', [[0, '#ee6f98'], [0.35, '#fbbcd0'], [1, '#fff0f5']]) +
+    flower('d', [[0, '#d94d7d'], [0.4, '#f493b2'], [1, '#fbc6d7']]) +
+    `<g id="s"><path d="M0 0V-5" stroke="#8d5a4a" stroke-width="1.2"/><g fill="#f7a9c1" stroke="#e27c9d" stroke-width=".5">${[-48, 48, -20, 20].map((turn) => `<path d="${petalPath(10)}" transform="translate(0 -5) rotate(${turn})"/>`).join('')}</g><path d="M-2.6 -4Q0 -9 2.6 -4Q0 -1 -2.6 -4Z" fill="#a8475f"/></g>` +
+    `<g id="b"><path d="M0 0V-6" stroke="#8d5a4a" stroke-width="1"/><path d="M0 -4Q-5 -10 0 -15Q5 -10 0 -4Z" fill="#e8779b"/><path d="M-2 -6Q0 -9 2 -6L0 -3Z" fill="#a8475f"/></g>` +
+    `<g id="l"><path d="M0 0Q-6 -9 0 -21Q6 -9 0 0Z" fill="${SPRING_LEAF}"/><path d="M0 0Q6 -9 0 -21Z" fill="#6f9f45"/></g>` +
+    `</defs>`
+  );
+})();
+
+/** Flowers packed around a point: darker ones behind, pale ones in front, a leaf and a bud sticking out. */
+function cherryCluster(next, x, y, reach) {
+  const around = (far) => {
+    const [dx, dy] = polar(next() * Math.PI * 2, reach * far);
+    return [x + dx, y + dy];
+  };
+  let body = '';
+  const [lx, ly] = around(0.6);
+  body += use('l', lx, ly, next() * 360, 0.6 + next() * 0.4);
+  const [bx, by] = around(0.8);
+  body += use(next() < 0.5 ? 'b' : 's', bx, by, 110 + next() * 140, 0.8 + next() * 0.3);
+  const count = Math.max(1, Math.round(reach / 4.6));
+  for (let i = 0; i < count; i += 1) body += opens(use('d', ...around(0.55 + next() * 0.55), next() * 72, 0.6 + next() * 0.3));
+  for (let i = 0; i < count; i += 1) body += opens(use('f', ...around(next() * 0.75), next() * 72, 0.7 + next() * 0.4));
+  return body;
+}
+
+function cherryBough({ seed, y, angle, length, width, floor, twigs }) {
+  const next = random(seed);
+  const main = limb(next, -14, y, angle, length, 0.22, width, floor);
+  const limbs = [main];
+  const clusters = [];
+  for (const [share, turn, reach] of twigs) {
+    const [x, ty, heading, thick] = main[Math.min(main.length - 1, Math.round(share * main.length))];
+    // Twigs bend down under the weight of their flowers.
+    const twig = limb(next, x, ty, heading + turn, reach, 1.45 - heading - turn, thick * 0.5, floor);
+    limbs.push(twig);
+    twig.forEach(([px, py], i) => {
+      if (i > 1 && i % 3 === 0) clusters.push([px, py, 11 - (i / twig.length) * 6]);
+    });
+    const [ex, ey] = twig.at(-1);
+    clusters.push([ex, ey, 5]);
   }
-  save('spring/cherry-strand.svg', 70, 380, body, true);
+  main.forEach(([x, py], i) => {
+    if (i > 5 && i % 5 === 0) clusters.push([x, py, 17 - (i / main.length) * 8]);
+  });
+  clusters.push([...main.at(-1).slice(0, 2), 7]);
+  return (
+    cherryDefs +
+    `<g fill="#6b4238">${limbs.map((points) => `<path d="${limbPath(points)}"/>`).join('')}</g><path d="${limbPath(main, 0.3, 0.2)}" fill="#a67662"/>` +
+    clusters.map(([x, py, reach]) => cherryCluster(next, x, py, reach)).join('')
+  );
 }
+
+save('spring/cherry-left.svg', 440, 170, cherryBough({ seed: 12, y: 20, angle: 0, length: 410, width: 13, floor: 150, twigs: [[0.1, 0.9, 130], [0.24, 0.7, 105], [0.4, 0.75, 96], [0.52, -0.5, 60], [0.62, 0.7, 72], [0.8, 0.6, 48]] }));
+save('spring/cherry-right.svg', 320, 140, mirrored(320, cherryBough({ seed: 77, y: 15, angle: 0, length: 290, width: 10, floor: 122, twigs: [[0.14, 0.9, 104], [0.34, 0.75, 78], [0.55, 0.7, 62], [0.76, 0.6, 42]] })));
+
+const TULIPS = [['#f37d9a', '#d9527a', '#ffb3c4'], ['#ffc64d', '#eda022', '#ffe19a'], ['#b58be0', '#8d62c2', '#d6bdf2']];
+/** Meadow flowers standing on `ground`, each with its own stem and leaves. */
+function meadowFlower(next, kind, x, ground, height) {
+  const lean = (next() - 0.5) * height * 0.22;
+  const top = ground - height;
+  const stem = `<path d="M${n(x)} ${n(ground)}Q${n(x)} ${n(ground - height * 0.5)} ${n(x + lean)} ${n(top)}" fill="none" stroke="#5f9440" stroke-width="${n(1 + height / 60)}"/>`;
+  const head = (body, scale) => `<g transform="translate(${n(x + lean)} ${n(top)}) rotate(${n(lean)}) scale(${n(scale)})">${body}</g>`;
+  if (kind < 3) {
+    const [base, dark, light] = TULIPS[kind];
+    const leaf = (side) => `<path d="M${n(x)} ${n(ground)}Q${n(x + side * 12)} ${n(ground - height * 0.35)} ${n(x + side * 8)} ${n(ground - height * 0.66)}Q${n(x + side * 1)} ${n(ground - height * 0.4)} ${n(x)} ${n(ground)}Z" fill="${side < 0 ? '#6fa84b' : '#85bb5a'}"/>`;
+    return leaf(-1) + leaf(1) + stem + opens(head(`<path d="M-7 -4Q-9 -14 -5 -19L0 -13L5 -19Q9 -14 7 -4Q0 4 -7 -4Z" fill="${dark}"/><path d="M0 1Q-8 -8 0 -20Q8 -8 0 1Z" fill="${base}"/><path d="M-1 -2Q-5 -9 0 -17Q-1 -9 -1 -2Z" fill="${light}"/>`, 0.7 + height / 160));
+  }
+  if (kind === 3) {
+    const petals = Array.from({ length: 11 }, (_, i) => `<ellipse cy="-6" rx="1.7" ry="4.6" transform="rotate(${n(i * 32.7)})"/>`).join('');
+    return stem + opens(head(`<g fill="#fff" stroke="#b9c6de" stroke-width=".5">${petals}</g><circle r="3" fill="#f5b82e"/><circle cx="-.7" cy="-.7" r="1.4" fill="#ffd974"/>`, 0.75 + height / 200));
+  }
+  // Lavender: small bells along the upper half.
+  let bells = '';
+  for (let i = 0; i < 9; i += 1) bells += `<ellipse cx="${i % 2 ? 2.4 : -2.4}" cy="${n(i * 3)}" rx="2.6" ry="2.2" fill="${['#a98be3', '#8f6fd1', '#c3adf0'][i % 3]}"/>`;
+  return stem + opens(head(bells, 0.7 + height / 150));
+}
+
+/** Blades of grass, darker behind. */
+function grass(next, width, ground, low, high, count, colors) {
+  return colors
+    .map((color) => {
+      let d = '';
+      for (let i = 0; i < count; i += 1) {
+        const x = next() * width;
+        const height = low + next() * (high - low);
+        const lean = (next() - 0.5) * height * 0.7;
+        d += `M${n(x - 1.5)} ${ground}Q${n(x)} ${n(ground - height * 0.6)} ${n(x + lean)} ${n(ground - height)}Q${n(x + 1.7)} ${n(ground - height * 0.5)} ${n(x + 1.7)} ${ground}Z`;
+      }
+      return `<path d="${d}" fill="${color}"/>`;
+    })
+    .join('');
+}
+
+const butterfly = (x, y, turn, size, light, dark) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})">${[-1, 1].map((side) => `<g transform="scale(${side} 1)"><path d="M0 0C3 -11 15 -13 14 -5C13 0 5 2 0 1Z" fill="${light}" stroke="${dark}" stroke-width=".9"/><path d="M0 1C5 1 11 5 8 9C5 12 1 7 0 2Z" fill="${dark}"/><circle cx="10" cy="-6" r="1.5" fill="#fff" opacity=".8"/></g>`).join('')}<path d="M0 -4V7M0 -4L-3 -9M0 -4L3 -9" stroke="#5a4038" stroke-width="1.1" fill="none" stroke-linecap="round"/></g>`;
+
 {
   const next = random(29);
-  const blades = ['#7fae4e', '#9cc06a', '#6b9a42'].map((color) => {
-    let d = '';
-    for (let i = 0; i < 74; i += 1) {
-      const x = next() * 420;
-      const height = 12 + next() * 24;
-      const lean = (next() - 0.5) * 14;
-      d += `M${n(x - 1.6)} 56Q${n(x)} ${n(56 - height * 0.6)} ${n(x + lean)} ${n(56 - height)}Q${n(x + 1.6)} ${n(56 - height * 0.5)} ${n(x + 1.8)} 56Z`;
-    }
-    return `<path d="${d}" fill="${color}"/>`;
-  });
+  const width = 760;
+  const hills = `<path d="M0 58Q95 38 190 54T380 52T570 56T760 58V84H0Z" fill="#d9ebbd"/><path d="M0 66Q130 50 250 64T500 62T760 66V84H0Z" fill="#bfdc98"/>`;
+  const back = grass(next, width, 84, 14, 34, 90, ['#a5cc79']);
+  const front = grass(next, width, 84, 8, 26, 80, ['#86b95a', '#6da347']);
   let flowers = '';
-  for (let i = 0; i < 11; i += 1) {
-    const [x, y] = [22 + i * 38 + (next() - 0.5) * 14, 16 + next() * 16];
-    const daisy = [0, 60, 120, 180, 240, 300].map((turn) => `<ellipse cy="-4.6" rx="2.2" ry="4" transform="rotate(${turn})"/>`).join('');
-    const color = ['#fff', '#fcd3df', '#ffe58a'][i % 3];
-    flowers += opens(`<path d="M${n(x)} 56V${n(y)}" stroke="#6b9a42" stroke-width="1.4"/>${at(x, y, `<g fill="${color}" stroke="#c9a2b0" stroke-width=".6">${daisy}</g><circle r="2.3" fill="#f0b429"/>`)}`);
+  // Loose groups with room between them, not a row.
+  for (const [at, kinds] of [[40, [3, 4, 3]], [128, [0, 0, 1]], [214, [3]], [292, [4, 4, 3, 4]], [396, [1, 1, 3]], [470, [2]], [548, [3, 0, 3]], [640, [4, 2, 2]], [712, [3, 1]]]) {
+    kinds.forEach((kind, i) => {
+      flowers += meadowFlower(next, kind, at + (i - (kinds.length - 1) / 2) * 17 + (next() - 0.5) * 8, 84, 34 + next() * 24);
+    });
   }
-  save('spring/meadow.svg', 420, 56, joined(blades.join(''), 420, 0) + flowers, true);
+  save('spring/meadow.svg', width, 84, hills + joined(back, width, 0) + flowers + joined(front, width, 0) + butterfly(252, 26, -18, 0.8, '#ffd27a', '#ef9a3c'), true);
 }
-save('spring/cherry-petal.svg', 64, 64, petalSprite(CHERRY));
-save('spring/cherry-blossom.svg', 64, 64, `<g transform="translate(32 34)">${blossom(CHERRY, 29)}</g>`);
+{
+  const next = random(53);
+  const stand = grass(next, 96, 300, 50, 150, 16, ['#a5cc79', '#86b95a']);
+  const tall = [[4, 14, 232], [3, 40, 176], [0, 24, 150], [4, 62, 142], [3, 8, 122], [2, 52, 104], [1, 78, 84], [3, 92, 58], [0, 10, 72]];
+  const body = stand + tall.map(([kind, x, height]) => meadowFlower(next, kind, x, 300, height)).join('') + grass(next, 112, 300, 20, 60, 14, ['#6da347']);
+  save('spring/flowers-left.svg', 120, 300, body + butterfly(84, 108, 20, 0.9, '#a9c8f5', '#6f97dd'));
+  save('spring/flowers-right.svg', 120, 300, mirrored(120, body + butterfly(70, 60, -24, 0.8, '#ffc1d2', '#ee86a6')));
+}
+{
+  const petal = `<defs>${gradient('g', [[0, '#fff0f5'], [0.55, '#fbbfd2'], [1, '#ee7fa3']])}</defs><g transform="translate(32 60)"><path d="${petalPath(56)}" fill="url(#g)" stroke="#e88fac" stroke-width="1.6"/><path d="M0 -6Q-4 -28 -1 -44" fill="none" stroke="#e88fac" stroke-width="1.6" opacity=".6"/></g>`;
+  save('spring/cherry-petal.svg', 64, 64, petal);
+  save('spring/cherry-blossom.svg', 64, 64, `${cherryDefs}${use('f', 32, 34, 0, 2.4)}`);
+}
 
-// ---- Summer: sun, palm leaves, sea ----
+// ---- Summer: sunshine, tropical leaves and flowers, a beach ----
 
-const PALM = ['#2f9e6d', '#1f8058', '#53b98a'];
+const LEAF = { deep: ['#1f8a63', '#136b4c'], fresh: ['#46b27c', '#2a9163'], lime: ['#8ccb6a', '#62ad4d'] };
 
-/** A palm leaf from (x, y): a midrib bending under its weight, with narrow leaflets on both sides. */
-function palmLeaf(x, y, angle, length, droop, color) {
+/** A palm leaf from (x, y): a midrib bending under its weight; the leaflets on one side are in the shade. */
+function palmLeaf(x, y, angle, length, droop, [light, dark]) {
   const [dx, dy] = polar(angle, length);
   const pointAt = (t) => [x + dx * t, y + dy * t + droop * t * t];
-  let leaflets = '';
-  for (let t = 0.12; t <= 1; t += 0.045) {
-    const [px, py] = pointAt(t);
-    const heading = Math.atan2(dy + 2 * droop * t, dx);
-    const reach = length * 0.34 * Math.sin(Math.PI * (0.18 + t * 0.74)) + 6;
-    for (const side of [-1, 1]) {
-      const [lx, ly] = polar(heading + side * (0.95 - t * 0.5), reach);
-      const [wx, wy] = polar(heading, reach * 0.13);
-      leaflets += `M${n(px)} ${n(py)}Q${n(px + lx * 0.5 + wx)} ${n(py + ly * 0.5 + wy)} ${n(px + lx)} ${n(py + ly + reach * 0.16)}Q${n(px + lx * 0.5 - wx)} ${n(py + ly * 0.5 - wy)} ${n(px)} ${n(py)}Z`;
+  const sides = [-1, 1].map((side) => {
+    let d = '';
+    for (let t = 0.1; t <= 1; t += 0.05) {
+      const [px, py] = pointAt(t);
+      const heading = Math.atan2(dy + 2 * droop * t, dx);
+      const reach = length * 0.36 * Math.sin(Math.PI * (0.2 + t * 0.7)) + 7;
+      const [lx, ly] = polar(heading + side * (1 - t * 0.55), reach);
+      const [wx, wy] = polar(heading, reach * 0.17);
+      d += `M${n(px - wx * 0.3)} ${n(py - wy * 0.3)}Q${n(px + lx * 0.5 + wx)} ${n(py + ly * 0.5 + wy)} ${n(px + lx)} ${n(py + ly + reach * 0.2)}Q${n(px + lx * 0.45 - wx * 0.6)} ${n(py + ly * 0.45 - wy * 0.6)} ${n(px - wx * 0.3)} ${n(py - wy * 0.3)}Z`;
     }
-  }
+    return `<path d="${d}" fill="${side < 0 ? light : dark}"/>`;
+  });
   const [ex, ey] = pointAt(1);
-  return opens(`<path d="${leaflets}" fill="${color}"/><path d="M${n(x)} ${n(y)}Q${n(x + dx * 0.5)} ${n(y + dy * 0.5)} ${n(ex)} ${n(ey)}" fill="none" stroke="#17694a" stroke-width="2"/>`);
+  return opens(`${sides.join('')}<path d="M${n(x)} ${n(y)}Q${n(x + dx * 0.5)} ${n(y + dy * 0.5)} ${n(ex)} ${n(ey)}" fill="none" stroke="#cfe8a8" stroke-width="1.6"/>`);
 }
 
+/** A split-leaf plant (monstera): a heart cut towards its midrib. */
+function monstera(x, y, turn, size, [light, dark]) {
+  const LOBES = 5;
+  const edge = (share) => {
+    const angle = 0.42 + share * (Math.PI - 0.42);
+    // Round at the stem, pointed at the tip.
+    return [Math.sin(angle) * 40 * (1 - 0.18 * share), Math.cos(angle) * 34 - 34 - share ** 3 * 16];
+  };
+  const half = (sign) => {
+    let d = `M0 0Q${sign * 5} 5 ${n(sign * edge(0)[0])} ${n(edge(0)[1])}`;
+    for (let i = 0; i < LOBES; i += 1) {
+      const [mx, my] = edge((i + 0.42) / LOBES);
+      const [ex, ey] = edge((i + 0.82) / LOBES);
+      d += `Q${n(sign * mx * 1.13)} ${n(my)} ${n(sign * ex)} ${n(ey)}`;
+      if (i < LOBES - 1) {
+        const [sx, sy] = edge((i + 1) / LOBES);
+        d += `Q${n(sign * ex * 0.5)} ${n(ey * 0.94 + 2)} ${n(sign * ex * 0.36)} ${n(ey * 0.92 + 1)}Q${n(sign * sx * 0.6)} ${n(sy * 0.98)} ${n(sign * sx)} ${n(sy)}`;
+      }
+    }
+    return `${d}L0 -86Z`;
+  };
+  const veins = [16, 30, 44, 58, 70].map((v) => `M0 ${-v + 8}Q12 ${-v + 2} 22 ${-v}M0 ${-v + 8}Q-12 ${-v + 2} -22 ${-v}`).join('');
+  return opens(`<g transform="translate(${n(x)} ${n(y)}) rotate(${turn}) scale(${size})"><path d="${half(-1)}" fill="${light}"/><path d="${half(1)}" fill="${dark}"/><path d="M0 14V-84${veins}" fill="none" stroke="#d5efb5" stroke-width="1.1" opacity=".7"/></g>`);
+}
+
+/** A long, glossy banana leaf. */
+const bananaLeaf = (x, y, turn, size, [light, dark]) => {
+  const veins = Array.from({ length: 12 }, (_, i) => `M0 ${-10 - i * 9}q9 -5 ${n(15 * Math.sin(((i + 2) / 14) * Math.PI))} -11M0 ${-10 - i * 9}q-9 -5 ${n(-15 * Math.sin(((i + 2) / 14) * Math.PI))} -11`).join('');
+  return opens(`<g transform="translate(${n(x)} ${n(y)}) rotate(${turn}) scale(${size})"><path d="M0 0C-24 -28 -22 -92 0 -128Z" fill="${light}"/><path d="M0 0C24 -28 22 -92 0 -128Z" fill="${dark}"/><path d="${veins}" fill="none" stroke="#fff" stroke-width=".8" opacity=".28"/><path d="M0 6V-126" stroke="#d5efb5" stroke-width="1.6"/></g>`);
+};
+
+const FRANGIPANI = 'M0 2C-15 -3 -15 -24 -2 -28C9 -27 11 -9 0 2Z';
+const summerDefs =
+  `<defs>${radial('hg', 30, [[0, '#a3123f'], [0.28, '#e8386a'], [0.75, '#ff7d86'], [1, '#ffb09a']])}${radial('pg', 28, [[0.1, '#ffb51f'], [0.45, '#ffe39a'], [0.8, '#fffaf0'], [1, '#ffe9e2']])}` +
+  `<g id="h"><g fill="url(#hg)" stroke="#d9446c" stroke-width=".7">${TURNS.map((turn) => `<path d="M0 0C-20 -8 -21 -27 -9 -29Q-5 -33 0 -29Q6 -33 10 -28C21 -25 18 -7 0 0Z" transform="rotate(${turn})"/>`).join('')}</g><path d="${TURNS.map((turn) => { const [x, y] = polar((turn * Math.PI) / 180 - Math.PI / 2, 21); return `M0 0L${n(x)} ${n(y)}`; }).join('')}" stroke="#c22a58" stroke-width=".8" opacity=".55"/><path d="M0 0Q8 -8 17 -21" fill="none" stroke="#ffe1b0" stroke-width="2.4" stroke-linecap="round"/>${[[17, -21], [19, -17], [13, -20], [15, -15], [19, -22], [11, -16]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#ffc832"/>`).join('')}</g>` +
+  `<g id="p" fill="url(#pg)" stroke="#f0ad86" stroke-width=".8">${TURNS.map((turn) => `<path d="${FRANGIPANI}" transform="rotate(${turn})"/>`).join('')}</g></defs>`;
+const flower = (id, x, y, turn, size) => opens(use(id, x, y, turn, size));
+
 {
-  const rays = Array.from({ length: 9 }, (_, i) => {
-    const angle = -0.1 + (i / 8) * 1.77;
-    const [ax, ay] = polar(angle, 62);
-    const [bx, by] = polar(angle, i % 2 ? 82 : 98);
-    return opens(`<path d="M${n(ax)} ${n(ay)}L${n(bx)} ${n(by)}"/>`);
+  const rays = Array.from({ length: 13 }, (_, i) => {
+    const angle = -0.12 + (i / 12) * 1.8;
+    const long = i % 2 ? 104 : 142;
+    const [ax, ay] = polar(angle - 0.06, 57);
+    const [bx, by] = polar(angle, long);
+    const [cx, cy] = polar(angle + 0.06, 57);
+    return opens(`<path d="M${n(ax)} ${n(ay)}L${n(bx)} ${n(by)}L${n(cx)} ${n(cy)}Z"/>`);
   }).join('');
   save(
     'summer/sun.svg',
-    150,
-    120,
-    `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="118"><stop offset=".4" stop-color="#ffd34d" stop-opacity=".5"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient></defs>` +
-      `<circle r="118" fill="url(#g)"/><circle r="50" fill="#ffc42e" stroke="#f3a712" stroke-width="3"/><g stroke="#f3a712" stroke-width="6" stroke-linecap="round">${rays}</g>`,
+    210,
+    180,
+    `<defs>${radial('g', 180, [[0.25, '#ffce54', 0.55], [0.6, '#ffdf8a', 0.22], [1, '#ffe9b0', 0]])}${radial('r', 142, [[0.45, '#ffb52e', 0.95], [1, '#ffd05c', 0.1]])}${radial('d', 58, [[0, '#fff3c4'], [0.6, '#ffd75e'], [1, '#ffb62e']])}</defs>` +
+      `<circle r="180" fill="url(#g)"/><g fill="url(#r)">${rays}</g><circle r="56" fill="url(#d)"/>`,
   );
 }
 save(
-  'summer/palm-top.svg',
-  300,
-  130,
-  palmLeaf(306, -4, Math.PI - 0.02, 236, 44, PALM[1]) + palmLeaf(306, -6, Math.PI - 0.42, 176, 22, PALM[0]) + palmLeaf(308, -2, Math.PI - 0.95, 118, 6, PALM[2]),
+  'summer/tropical-top.svg',
+  400,
+  170,
+  summerDefs +
+    palmLeaf(408, -8, Math.PI - 0.06, 340, 52, LEAF.deep) +
+    palmLeaf(408, -8, Math.PI - 0.42, 236, 26, LEAF.fresh) +
+    bananaLeaf(380, -4, -104, 1.05, LEAF.lime) +
+    monstera(352, 14, -128, 1.05, LEAF.deep) +
+    monstera(384, 44, -166, 0.92, LEAF.fresh) +
+    flower('h', 372, 34, 12, 0.95) +
+    flower('p', 330, 24, 20, 0.6) +
+    flower('p', 392, 76, -14, 0.66) +
+    flower('p', 348, 58, 50, 0.46),
 );
-const palmSide =
-  palmLeaf(-6, 344, -1.36, 268, 24, PALM[1]) + palmLeaf(-6, 344, -1.12, 176, 40, PALM[0]) + palmLeaf(-8, 344, -0.72, 104, 26, PALM[2]);
-save('summer/palm-side-left.svg', 110, 340, palmSide);
-save('summer/palm-side-right.svg', 110, 340, `<g transform="matrix(-1 0 0 1 110 0)">${palmSide}</g>`);
 {
+  const corner = (mirror) =>
+    palmLeaf(-10, 372, -1.34, 320, 30, LEAF.deep) +
+    palmLeaf(-10, 372, -1.12, 214, 52, LEAF.fresh) +
+    bananaLeaf(6, 372, mirror ? 30 : 26, 1.3, LEAF.lime) +
+    monstera(44, 318, mirror ? 40 : 48, 0.92, LEAF.fresh) +
+    monstera(18, 282, mirror ? 8 : 16, 0.98, LEAF.deep) +
+    flower('h', mirror ? 36 : 30, mirror ? 316 : 300, 20, 0.86) +
+    flower('p', 62, mirror ? 342 : 334, 0, 0.62) +
+    flower('p', 14, mirror ? 272 : 258, 32, 0.5);
+  save('summer/tropical-left.svg', 130, 370, summerDefs + corner(false));
+  save('summer/tropical-right.svg', 130, 370, summerDefs + mirrored(130, corner(true)));
+}
+{
+  const width = 760;
   // Whole waves, so the ends of a tile meet.
-  const wave = (y, height, count) => {
-    const step = 360 / count;
+  const crest = (y, height, count) => {
+    const step = width / count;
     let d = `M0 ${y}`;
-    for (let i = 0; i < count; i += 1) d += `q${step / 4} ${-height} ${step / 2} 0t${step / 2} 0`;
-    return `${d}V50H0Z`;
+    for (let i = 0; i < count; i += 1) d += `q${n(step / 4)} ${-height} ${n(step / 2)} 0t${n(step / 2)} 0`;
+    return d;
   };
+  const wave = (y, height, count, fill, foam) =>
+    `<path d="${crest(y, height, count)}V84H0Z" fill="${fill}"/><path d="${crest(y, height, count)}" fill="none" stroke="#fff" stroke-width="${foam}" opacity=".85"/>`;
+  const sparkle = [[70, 28], [188, 33], [330, 27], [452, 34], [610, 28], [700, 33]].map(([x, y]) => `M${x} ${y}h16M${x + 22} ${y}h5`).join('');
+  const star = (x, y, turn, size) => {
+    const arms = TURNS.map((angle) => `<path d="M-3.4 -2Q-1.6 -11 0 -12Q1.6 -11 3.4 -2Z" transform="rotate(${angle})"/>`).join('');
+    return opens(`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><g fill="#f58a55" stroke="#d96a38" stroke-width=".7" stroke-linejoin="round">${arms}</g><circle r="3.6" fill="#f58a55"/><path d="M0 -8V-3M7 -2L3 -1M4 6L2 2M-4 6L-2 2M-7 -2L-3 -1" stroke="#ffc9a1" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".1 2.4"/></g>`);
+  };
+  const shell = (x, y, turn, size) =>
+    opens(`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path d="M-2.5 0Q-13 -6 -9 -12Q-6 -16 0 -15Q6 -16 9 -12Q13 -6 2.5 0Z" fill="#ffd9cf" stroke="#e69d8d" stroke-width=".8"/><path d="M0 0V-14M-1 0L-5 -13M1 0L5 -13M-2 0L-9 -9M2 0L9 -9" stroke="#e69d8d" stroke-width=".8" fill="none"/></g>`);
+  const pebbles = [[96, 78], [104, 80], [286, 77], [420, 79], [588, 78], [596, 80], [668, 76]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="${2 + (i % 3)}" ry="1.6" fill="#d9b37c"/>`).join('');
   save(
-    'summer/sea.svg',
-    360,
-    50,
-    `<path d="${wave(16, 14, 3)}" fill="#a9dfee"/><path d="${wave(27, 12, 4)}" fill="#62bfdc"/><path d="${wave(38, 9, 3)}" fill="#2f9cc4"/>`,
+    'summer/beach.svg',
+    width,
+    84,
+    `<defs>${gradient('a', [[0, '#a6e3ef'], [1, '#5cc4dc']])}${gradient('b', [[0, '#5fcbdc'], [1, '#2aa3c6']])}${gradient('c', [[0, '#9be4e2'], [1, '#6fd0d6']])}${gradient('s', [[0, '#f6dfae'], [1, '#ecc98a']])}</defs>` +
+      wave(20, 8, 5, 'url(#a)', 1.2) +
+      wave(33, 10, 4, 'url(#b)', 1.6) +
+      `<path d="${sparkle}" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>` +
+      wave(49, 9, 3, 'url(#c)', 3) +
+      `<path d="${crest(62, 9, 3)}V84H0Z" fill="#fff" opacity=".9"/><path d="${crest(66, 9, 3)}V84H0Z" fill="url(#s)"/>` +
+      pebbles + star(160, 74, 18, 0.9) + shell(238, 79, -12, 0.8) + star(520, 76, -20, 0.7) + shell(690, 74, 16, 0.75) + shell(344, 74, 24, 0.6),
     true,
   );
-}
-save('summer/sunlight.svg', 64, 64, glow('g', '#ffb921') + `<circle cx="32" cy="32" r="10" fill="#ffd45c"/>`);
-{
-  const petal = 'M0 2C-15 -3 -15 -24 -2 -28C9 -27 11 -9 0 2Z';
   save(
-    'summer/frangipani.svg',
-    64,
-    64,
-    `<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="28"><stop offset=".15" stop-color="#ffc21f"/><stop offset=".5" stop-color="#ffdf9a"/><stop offset="1" stop-color="#ff9d94"/></radialGradient></defs>` +
-      `<g transform="translate(32 33)" fill="url(#g)" stroke="#e8736b" stroke-width="1.6">${[0, 72, 144, 216, 288].map((turn) => `<path d="${petal}" transform="rotate(${turn})"/>`).join('')}</g>`,
+    'summer/boat.svg',
+    400,
+    84,
+    opens(`<g transform="translate(330 30) scale(1.05)"><path d="M1 -28V0" stroke="#8a5a3a" stroke-width="1.6"/><path d="M3 -27Q18 -14 17 -3H3Z" fill="#fff" stroke="#b9cfdb" stroke-width=".8"/><path d="M-1 -23Q-11 -12 -12 -3H-1Z" fill="#ff8d6b"/><path d="M-17 0H21Q17 9 11 9H-9Q-14 8 -17 0Z" fill="#c4573c"/><path d="M-17 0H21L20 3H-16Z" fill="#fff3e2"/></g>`) +
+      `<path d="M308 40q6 -3 12 0t12 0t12 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
   );
 }
+save('summer/sunlight.svg', 64, 64, `<defs><radialGradient id="g"><stop offset="0" stop-color="#ffd968"/><stop offset=".3" stop-color="#ffc83d" stop-opacity=".85"/><stop offset="1" stop-color="#ffb921" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="31" fill="url(#g)"/>`);
+save('summer/frangipani.svg', 64, 64, summerDefs + use('p', 32, 33, 0, 1.02));
 
 // ---- Autumn: maple leaves ----
 
@@ -497,66 +684,220 @@ const VINE = '#7a4b2a';
   save('autumn/leaf-pile.svg', 420, 56, mapleDefs + joined(body, 420, 0), true);
 }
 
-// ---- Winter: snow, icicles, fir trees; nothing that belongs to Christmas ----
+// ---- Winter: snowy fir boughs, fir trees, a warm cabin, a snowman; nothing that belongs to Christmas ----
 
-const ICE = { light: '#e3f1fb', mid: '#a9cfec', line: '#7eb0d6' };
-const flakeOf = (path) =>
-  [[ICE.line, 4.6], ['#eef7fd', 2.2]]
-    .map(([color, width]) => `<g stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round">${[0, 60, 120, 180, 240, 300].map((turn) => `<path d="${path}" transform="rotate(${turn})"/>`).join('')}</g>`)
-    .join('');
-const CRYSTAL = 'M0 0V-28M0 -9L-8 -14V-21M0 -9L8 -14V-21';
-const FLAKE = 'M0 0V-27M0 -27L-5 -21M0 -27L5 -21M0 -16L-7 -22M0 -16L7 -22M-5 -8.6L0 -11L5 -8.6';
-save('winter/crystal.svg', 64, 64, at(32, 32, flakeOf(CRYSTAL)));
-save('winter/flake.svg', 64, 64, at(32, 32, flakeOf(FLAKE)));
+// One color and few strokes, so a flake stays clear when it is small.
+const flakeOf = (path, color, width) =>
+  `<g transform="translate(32 32)" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round">${[0, 60, 120, 180, 240, 300].map((turn) => `<path d="${path}" transform="rotate(${turn})"/>`).join('')}</g>`;
+save('winter/crystal.svg', 64, 64, flakeOf('M0 0V-27M0 -13L-8 -21M0 -13L8 -21', '#86b9e2', 4.4));
+save('winter/flake.svg', 64, 64, flakeOf('M0 0V-27M0 -17L-6 -23M0 -17L6 -23M0 -8L-6 -14M0 -8L6 -14', '#9cc8ea', 3.4));
+// Blue enough to be seen on a white page, soft enough not to look like a bubble.
 save(
   'winter/snow.svg',
   64,
   64,
-  `<defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="${ICE.light}"/><stop offset=".85" stop-color="${ICE.mid}"/><stop offset="1" stop-color="${ICE.mid}" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="28" fill="url(#g)"/>`,
+  `<defs><radialGradient id="g"><stop offset="0" stop-color="#cfe5f7"/><stop offset=".5" stop-color="#b3d5f0" stop-opacity=".95"/><stop offset="1" stop-color="#a3cbea" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="32" r="30" fill="url(#g)"/>`,
 );
-{
-  const next = random(61);
-  let ice = '';
-  const cap = 'q25 7 50 0t50 0'.repeat(4);
-  for (let x = 12; x < 392; x += 15 + next() * 9) {
-    const width = 5 + next() * 4;
-    const length = 18 + next() ** 2 * 50;
-    ice += opens(`<path d="M${n(x - width)} 12Q${n(x - width * 0.4)} ${n(14 + length * 0.5)} ${n(x)} ${n(14 + length)}Q${n(x + width * 0.4)} ${n(14 + length * 0.5)} ${n(x + width)} 12Z" fill="url(#g)" stroke="${ICE.line}" stroke-width="1"/><path d="M${n(x - width * 0.3)} 18L${n(x - 0.6)} ${n(12 + length * 0.7)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>`);
+
+const SNOW_LINE = '#8fbde2';
+const NEEDLES = [['#1f5f68', '#2f7f80'], ['#2a7176', '#49a096'], ['#25686f', '#3c9089']];
+const winterDefs =
+  `<defs>${gradient('i', [[0, '#eef7fd'], [0.5, '#b9dbf4'], [1, '#7fb6e2']])}${gradient('sn', [[0, '#fff'], [0.55, '#f3f9fe'], [1, '#c6def2']])}` +
+  `<g id="c"><path d="M0 -3V3" stroke="#5d4034" stroke-width="2"/><ellipse cy="13" rx="7.5" ry="12" fill="#6f4a38"/>${[4, 9, 14, 19].map((y, i) => `<path d="M${-7 + i * 0.7} ${y}q3.500 5 ${7 - i * 0.7} 0q3.500 5 ${7 - i * 0.7} 0" fill="#9b6d50" stroke="#573a2d" stroke-width=".8"/>`).join('')}<path d="M-7 5Q-6 -3 0 -2Q7 -3 7 5Q3.500 8 0 5Q-4 8 -7 5Z" fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width=".7"/></g></defs>`;
+const icicle = (x, y, width, length) =>
+  opens(`<path d="M${n(x - width)} ${n(y)}Q${n(x - width * 0.35)} ${n(y + length * 0.45)} ${n(x)} ${n(y + length)}Q${n(x + width * 0.4)} ${n(y + length * 0.45)} ${n(x + width)} ${n(y)}Z" fill="url(#i)" stroke="#78aeda" stroke-width=".9"/><path d="M${n(x - width * 0.35)} ${n(y + 2)}L${n(x - 0.4)} ${n(y + length * 0.62)}" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`);
+
+/** A lumpy layer of snow lying on a line of points. */
+function snowOn(next, points, depth) {
+  const step = 3;
+  const stops = points.filter((_, i) => i % step === 0 || i === points.length - 1);
+  const [first, last] = [stops[0], stops.at(-1)];
+  let d = `M${n(first[0])} ${n(first[1] + 2)}`;
+  for (let i = 1; i < stops.length; i += 1) {
+    const [[ax, ay], [bx, by]] = [stops[i - 1], stops[i]];
+    const thick = depth * (0.75 + next() * 0.5) * (1 - (i / stops.length) * 0.45);
+    d += `Q${n((ax + bx) / 2)} ${n((ay + by) / 2 - thick * 1.7)} ${n(bx)} ${n(by - (i === stops.length - 1 ? 0 : thick * 0.5))}`;
   }
+  d += `Q${n(last[0] + 3)} ${n(last[1] + 3)} ${n(last[0])} ${n(last[1] + 3)}`;
+  for (let i = stops.length - 1; i > 0; i -= 1) {
+    const [[ax, ay], [bx, by]] = [stops[i], stops[i - 1]];
+    d += `Q${n((ax + bx) / 2)} ${n((ay + by) / 2 + depth * (0.15 + next() * 0.75))} ${n(bx)} ${n(by + 2)}`;
+  }
+  return `<path d="${d}Z" fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width=".9" stroke-linejoin="round"/>`;
+}
+
+/** A twig of fir: needles on both sides, the lighter ones in front, snow along the top. */
+function firTwig(next, points, reach, depth) {
+  const [dark, light] = NEEDLES[Math.floor(next() * NEEDLES.length)];
+  const rows = [[dark, 1, 0.75, 2.2], [light, 0.82, 0.55, 1.5]].map(([color, size, spread, width]) => {
+    let d = '';
+    points.slice(0, -1).forEach(([x, y], i) => {
+      const [bx, by] = points[i + 1];
+      for (const share of [0, 0.36, 0.7]) {
+        const [px, py] = [x + (bx - x) * share, y + (by - y) * share];
+        const taper = Math.min(1, 0.55 + ((points.length - i) / points.length) * 0.7);
+        for (const side of [-1, 1]) {
+          const [dx, dy] = polar(points[i][2] + side * (spread + next() * 0.3), reach * size * taper * (0.8 + next() * 0.35));
+          d += `M${n(px)} ${n(py)}l${n(dx)} ${n(dy)}`;
+        }
+      }
+    });
+    const [ex, ey, heading] = points.at(-1);
+    for (const turn of [-0.4, 0, 0.4]) {
+      const [dx, dy] = polar(heading + turn, reach * size * 0.7);
+      d += `M${n(ex)} ${n(ey)}l${n(dx)} ${n(dy)}`;
+    }
+    return `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+  });
+  return `${rows.join('')}<path d="M${points.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}" fill="none" stroke="#6a4c3f" stroke-width="1.8"/>${depth ? snowOn(next, points.slice(1), depth) : ''}`;
+}
+
+function firBough({ seed, y, length, floor, twigs, cones, ice }) {
+  const next = random(seed);
+  const main = limb(next, -14, y, 0, length, 0.2, 13, floor);
+  const on = (share) => main[Math.min(main.length - 1, Math.round(share * main.length))];
+  const parts = twigs.map(([share, turn, reach]) => {
+    const [x, ty, heading] = on(share);
+    return opens(firTwig(next, limb(next, x, ty, heading + turn, reach, -turn * 0.45, 4, floor), 15, 6.5));
+  });
+  return (
+    winterDefs +
+    ice.map(([share, size, drop]) => icicle(on(share)[0], on(share)[1] + 5, size, drop)).join('') +
+    `<path d="${limbPath(main)}" fill="#6a4c3f"/>` +
+    parts.join('') +
+    firTwig(next, main.slice(Math.round(main.length * 0.3)), 16, 0) +
+    cones.map(([share, dy, turn, size]) => opens(use('c', on(share)[0], on(share)[1] + dy, turn, size))).join('') +
+    snowOn(next, main, 11)
+  );
+}
+
+save(
+  'winter/bough-left.svg',
+  440,
+  170,
+  firBough({
+    seed: 19, y: 20, length: 400, floor: 142,
+    twigs: [[0.03, 1.25, 104], [0.12, 0.85, 128], [0.24, 1.05, 92], [0.33, 0.7, 104], [0.46, 0.95, 78], [0.56, 0.65, 84], [0.7, 0.8, 58], [0.82, 0.55, 46]],
+    cones: [[0.19, 12, 10, 1.05], [0.23, 9, -14, 0.85], [0.52, 10, 8, 0.85]],
+    ice: [[0.09, 5, 66], [0.3, 4.4, 58], [0.42, 4, 50], [0.65, 3.6, 44], [0.78, 3, 34]],
+  }),
+);
+save(
+  'winter/bough-right.svg',
+  330,
+  140,
+  mirrored(330, firBough({
+    seed: 91, y: 15, length: 290, floor: 114,
+    twigs: [[0.04, 1.2, 84], [0.15, 0.85, 98], [0.31, 1, 70], [0.44, 0.7, 76], [0.62, 0.85, 54], [0.78, 0.55, 42]],
+    cones: [[0.25, 10, 12, 0.9], [0.55, 9, -10, 0.75]],
+    ice: [[0.1, 4.4, 54], [0.38, 4, 46], [0.7, 3.2, 34]],
+  })),
+);
+
+const FIR = {
+  near: ['#1d5560', '#4a9a92', '#fff', '#d3e6f5', '#8fbde2'],
+  middle: ['#5b919d', '#8fc0c1', '#fff', '#dcebf7', '#a9cde8'],
+  far: ['#a5c6d6', '#c6dee8', '#f8fcfe', '#e3eff8', '#bcd8eb'],
+};
+const firDefs = Object.entries(FIR)
+  .map(([name, [dark, light, snow, shade]]) => gradient(name, [[0.25, dark], [1, light]]) + gradient(`${name}S`, [[0, snow], [1, shade]], 'x2=".4" y2="1"'))
+  .join('');
+
+/** A fir standing on (x, y). Snow lies in patches on the slopes, so the green still shows between the tiers. */
+function snowFir(next, x, y, height, kind) {
+  const tiers = Math.max(3, Math.min(8, Math.round(height / 32) + 1));
+  let body = '';
+  for (let i = tiers - 1; i >= 0; i -= 1) {
+    const top = -height * (1 - (i / tiers) * 0.8);
+    const bottom = -height * 0.07 - height * 0.86 * (1 - (i + 1) / tiers) ** 1.08;
+    const w = height * 0.31 * ((i + 1) / tiers) ** 0.9;
+    const tall = bottom - top;
+    /** A point on the slope: 0 at the top, 1 at the tip of the branch. */
+    const slope = (sign, t) => [sign * (2 * (1 - t) * t * w * 0.34 + t * t * w), top + 2 * (1 - t) * t * tall * 0.66 + t * t * tall];
+    const teeth = 6;
+    let edge = '';
+    for (let k = 0; k < teeth; k += 1) {
+      const step = (-2 * w) / teeth;
+      const sag = [0.1, 0.05, 0.02, -0.02, -0.05, -0.1][k] * tall;
+      edge += `q${n(step * 0.3)} ${n(tall * 0.15 + sag * 0.5)} ${n(step)} ${n(sag)}`;
+    }
+    body += `<path d="M0 ${n(top)}Q${n(w * 0.34)} ${n(top + tall * 0.66)} ${n(w)} ${n(bottom)}${edge}Q${n(-w * 0.34)} ${n(top + tall * 0.66)} 0 ${n(top)}Z" fill="url(#${kind})"/>`;
+    // Snow lies on the ends of the branches, in lumps of different depth, with a few patches in the middle.
+    const lump = (points, deep) => {
+      let d = `M${points.map(([px, py]) => `${n(px)} ${n(py)}`).join('L')}`;
+      for (let k = points.length - 1; k > 0; k -= 1) {
+        const [ax, ay] = points[k];
+        const [bx, by] = points[k - 1];
+        const drop = deep * (0.7 + next() * 0.9);
+        d += `Q${n(ax * 0.75 + bx * 0.25)} ${n(ay * 0.75 + by * 0.25 + drop * 1.5)} ${n((ax + bx) / 2)} ${n((ay + by) / 2 + drop * 0.7)}T${n(bx)} ${n(by + (k > 1 ? drop * 0.5 : 0))}`;
+      }
+      return `<path d="${d}Z" fill="url(#${kind}S)" stroke="${FIR[kind][4]}" stroke-width="${n(Math.min(1, height / 90))}" stroke-linejoin="round"/>`;
+    };
+    for (const sign of [-1, 1]) {
+      const from = i === 0 ? 0 : 0.46 + next() * 0.1;
+      body += lump([0, 0.25, 0.5, 0.75, 1].map((share) => slope(sign, from + (0.99 - from) * share)), tall * (i === 0 ? 0.15 : 0.19));
+    }
+    if (i > 0 && height > 60) {
+      const count = i > 2 ? 2 : 1;
+      for (let k = 0; k < count; k += 1) {
+        const cx = (count === 1 ? (next() - 0.5) * 0.5 : (k - 0.5) * 0.75 + (next() - 0.5) * 0.2) * w;
+        const cy = bottom - tall * (0.2 + next() * 0.12);
+        const half = w * (0.17 + next() * 0.1);
+        body += lump([[cx - half, cy + tall * 0.03], [cx - half * 0.3, cy - tall * 0.05], [cx + half * 0.4, cy - tall * 0.04], [cx + half, cy + tall * 0.04]], tall * 0.12);
+      }
+    }
+  }
+  return `<g transform="translate(${n(x)} ${n(y)})"><path d="M${n(-height * 0.025)} ${n(-height * 0.12)}h${n(height * 0.05)}V2h${n(-height * 0.05)}Z" fill="#6a5149"/>${body}</g>`;
+}
+
+{
+  const width = 760;
+  const next = random(83);
+  // Groups with open snow between them. The cabin stands in the widest gap: pictures are see-through.
+  const far = [[96, 34], [116, 46], [140, 30], [404, 34], [426, 44], [540, 30], [560, 42], [582, 34], [712, 44], [732, 34]];
+  const middle = [[24, 52], [52, 40], [448, 56], [476, 42], [660, 52]];
+  const near = [[150, 56], [506, 76], [536, 54], [690, 70]];
+  const trees = (list, ground, kind) => list.map(([x, height]) => opens(snowFir(next, x, ground, height, kind))).join('');
   save(
-    'winter/icicles.svg',
-    400,
-    86,
-    `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="${ICE.light}"/><stop offset="1" stop-color="${ICE.mid}"/></linearGradient></defs>${ice}` +
-      `<path d="M0 0V15${cap}V0Z" fill="#f1f8fd"/><path d="M0 15${cap}" fill="none" stroke="${ICE.mid}" stroke-width="1.6"/>`,
+    'winter/snowy-forest.svg',
+    width,
+    100,
+    `<defs>${firDefs}${gradient('a', [[0, '#d3e6f5'], [1, '#b4d2ea']])}${gradient('b', [[0, '#e8f3fb'], [1, '#c2dcf0']])}${gradient('d', [[0, '#fbfdff'], [1, '#d6e8f6']])}</defs>` +
+      `<path d="M0 58Q95 40 190 56T380 54T570 56T760 58V100H0Z" fill="#e3eff8"/>` +
+      trees(far, 64, 'far') +
+      `<path d="M0 66Q95 50 190 64T380 62T570 64T760 66V100H0Z" fill="url(#a)"/>` +
+      trees(middle, 76, 'middle') +
+      `<path d="M0 76Q120 60 250 75T500 73T760 76V100H0Z" fill="url(#b)"/>` +
+      trees(near, 90, 'near') +
+      `<path d="M0 90Q140 74 280 89T540 87T760 90V100H0Z" fill="url(#d)"/><path d="M0 90Q140 74 280 89T540 87T760 90" fill="none" stroke="#a5c9e6" stroke-width="1"/>`,
     true,
   );
 }
-save(
-  'winter/flake-string.svg',
-  64,
-  360,
-  `<path d="M32 0V360" stroke="${ICE.line}" stroke-width="1.4"/>` +
-    [[46, CRYSTAL, 0.86], [112, FLAKE, 0.52], [178, FLAKE, 0.9], [244, CRYSTAL, 0.5], [308, CRYSTAL, 0.7]]
-      .map(([y, path, scale]) => opens(`<g transform="translate(32 ${y}) scale(${scale})">${flakeOf(path)}</g>`))
-      .join(''),
-  true,
-);
 {
-  const fir = (x, y, size, shade) =>
-    opens(`<g transform="translate(${x} ${y}) scale(${size})"><rect x="-2" y="-3" width="4" height="9" fill="#6b5a50"/>` +
-    [[0, 17], [-11, 13.5], [-21, 10]].map(([dy, w]) => `<path d="M0 ${dy - 18}L${w} ${dy}H${-w}Z" fill="${shade}"/><path d="M0 ${dy - 18}L${n(w * 0.5)} ${dy - 9}L${n(w * 0.15)} ${dy - 11}L${n(-w * 0.2)} ${dy - 8}L${n(-w * 0.5)} ${dy - 9}Z" fill="#f4fafe"/>`).join('') +
-    `</g>`);
-  const far = [[24, 0.8], [58, 1.05], [92, 0.75], [206, 0.85], [238, 1.1], [270, 0.8], [392, 0.95], [424, 0.75], [456, 1]];
-  const near = [[142, 1.35], [176, 1], [322, 1.4], [354, 1.05]];
+  const smoke = [[0, 0, 3.4], [5, -9, 4.6], [1, -20, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  const cabin =
+    `<g transform="translate(216 104)"><rect x="17" y="-62" width="11" height="24" fill="#8d6b60"/><path d="M15 -61Q15 -67 22.500 -67Q30 -67 30 -61Z" fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width=".8"/><g transform="translate(24 -76)" fill="#c3d8e8">${smoke}</g>` +
+    `<path d="M-34 2V-28L0 -56L34 -28V2Z" fill="#b5734f"/><path d="M-34 -21H34M-34 -13H34M-34 -5H34" stroke="#935638" stroke-width="1.200"/>` +
+    `<circle transform="translate(-14 -14)" r="40" fill="url(#w)"/><rect x="-25" y="-23" width="18" height="16" rx="1" fill="#ffdf83" stroke="#6d4030" stroke-width="2"/><path d="M-16 -23V-7M-25 -15H-7" stroke="#6d4030" stroke-width="1.400"/><path d="M-27 -6Q-16 -11 -5 -6V-4H-27Z" fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width=".6"/>` +
+    `<path d="M7 2V-22Q14.500 -28 22 -22V2Z" fill="#6d4030"/><circle cx="19" cy="-10" r="1.200" fill="#ffdf83"/>` +
+    `<path d="M-43 -22Q-20 -40 -5 -59Q0 -64 5 -59Q20 -40 43 -22Q44 -14 36 -17Q31 -9 24 -18Q18 -13 14 -25Q6 -38 0 -39Q-7 -38 -13 -25Q-18 -12 -25 -19Q-31 -9 -36 -17Q-44 -14 -43 -22Z" fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width="1"/></g>`;
+  const snowman =
+    `<g transform="translate(286 108)" stroke-linecap="round"><path d="M-12 -24L-24 -33M-20 -30L-24 -27M12 -24L23 -35M20 -32L25 -31" stroke="#7a5546" stroke-width="1.600" fill="none"/><g fill="url(#sn)" stroke="${SNOW_LINE}" stroke-width="1"><circle cy="-10" r="14"/><circle cy="-28" r="10.500"/><circle cy="-43" r="8"/></g>` +
+    `<path d="M-9 -35.500Q0 -31 9 -35.500L8 -31.500Q0 -27.500 -8 -31.500Z" fill="#3f86c6"/><path d="M4 -31L8.500 -20L4 -19L1 -30Z" fill="#2f6fac"/><g fill="#33454f"><circle cx="-2.800" cy="-45" r="1.100"/><circle cx="2.800" cy="-45" r="1.100"/><circle cy="-25" r="1.200"/><circle cy="-20.500" r="1.200"/></g><path d="M0 -43L8 -41L0 -40.500Z" fill="#f08a3c"/>` +
+    `<path d="M-8 -47Q-8 -57 0 -57Q8 -57 8 -47Z" fill="#3f86c6"/><path d="M-9 -47H9" stroke="#fff" stroke-width="3"/><circle cy="-58" r="2.600" fill="#fff" stroke="${SNOW_LINE}" stroke-width=".7"/></g>`;
   save(
-    'winter/snowy-forest.svg',
-    480,
-    84,
-    far.map(([x, size]) => fir(x, 54, size, '#8fb3c4')).join('') +
-      `<path d="M0 56Q60 46 120 54T240 54T360 54T480 56V84H0Z" fill="#cfe3f2"/>` +
-      near.map(([x, size]) => fir(x, 64, size, '#5d8da3')).join('') +
-      `<path d="M0 68Q80 58 160 66T320 66T480 68V84H0Z" fill="#eef6fc"/>`,
-    true,
+    'winter/cabin.svg',
+    330,
+    118,
+    `${winterDefs}<defs>${radial('w', 40, [[0, '#ffcf6b', 0.75], [1, '#ffcf6b', 0]])}</defs>${cabin}${opens(snowman)}<path d="M130 118Q170 98 226 104T330 118Z" fill="url(#sn)"/><path d="M150 109Q190 99 226 104T316 113" fill="none" stroke="#a5c9e6" stroke-width="1"/>`,
   );
+}
+{
+  const drift = '<path d="M-4 354Q44 336 150 360V376H-4Z" fill="#f4f9fe" stroke="#a5c9e6" stroke-width="1"/>';
+  const trees = (seed, heights) => {
+    const next = random(seed);
+    return `<defs>${firDefs}</defs>` + opens(snowFir(next, 84, 358, heights[1], 'middle')) + opens(snowFir(next, 22, 362, heights[0], 'near')) + opens(snowFir(next, 98, 366, heights[2], 'near'));
+  };
+  save('winter/firs-left.svg', 140, 370, trees(7, [330, 200, 96]) + drift);
+  save('winter/firs-right.svg', 140, 370, mirrored(140, trees(31, [272, 224, 112]) + drift));
 }
