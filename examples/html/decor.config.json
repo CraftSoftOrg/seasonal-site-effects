@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "mode": "auto",
+  "style": {
+    "opacity": 60,
+    "area": "full",
+    "edgeWidth": 15,
+    "motion": true,
+    "density": "low",
+    "speed": "slow",
+    "size": "medium",
+    "frame": true,
+    "frameSides": [
+      "top"
+    ],
+    "bloom": true,
+    "showOnMobile": true
+  },
+  "visitorToggle": {
+    "visible": true,
+    "corner": "bottom-right"
+  },
+  "occasions": {
+    "tet": {
+      "enabled": true,
+      "daysBefore": 14,
+      "daysAfter": 6,
+      "notice": {
+        "text": "Tiệm nghỉ Tết từ 28 tháng Chạp đến hết mùng 6",
+        "until": "",
+        "countdown": "mainDay",
+        "position": "bottom"
+      }
+    },
+    "midAutumn": {
+      "enabled": true,
+      "daysBefore": 10,
+      "daysAfter": 0
+    },
+    "christmas": {
+      "enabled": true,
+      "daysBefore": 24,
+      "daysAfter": 1
+    },
+    "spring": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 91
+    },
+    "summer": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 91
+    },
+    "autumn": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 90
+    },
+    "winter": {
+      "enabled": false,
+      "daysBefore": 0,
+      "daysAfter": 90
+    }
+  }
+}

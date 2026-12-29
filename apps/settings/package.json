@@ -1,0 +1,14 @@
+{
+  "name": "@seasonal-site-effects/settings",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "vite build",
+    "dev": "vite"
+  },
+  "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.0"
+  }
+}

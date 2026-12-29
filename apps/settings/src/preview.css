@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+html { --text: #22302c; --page: #fff; --soft: #e6ebe9; --accent: #1d5c50; background: var(--page); }
+html[data-background='dark'] { --text: #e8edf4; --page: #131a26; --soft: #263145; --accent: #7fc4b1; }
+body { margin: 0; font: 17px/1.65 'Be Vietnam Pro', system-ui, sans-serif; color: var(--text); }
+main:not(.screenshot) { max-width: 1040px; margin: auto; padding: 148px 32px 96px; }
+header { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; margin-bottom: 40px; }
+header strong { font-size: 20px; }
+h1 { max-width: 17ch; margin: 0 0 16px; font-size: 56px; line-height: 1.15; }
+.lead { max-width: 62ch; margin: 0 0 24px; }
+button { padding: 11px 22px; border: 0; border-radius: 6px; font: inherit; font-weight: 700; color: var(--page); background: var(--accent); }
+section { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; margin-top: 64px; }
+.picture { height: 170px; border-radius: 6px; background: var(--soft); }
+h2 { margin: 14px 0 4px; font-size: 20px; }
+article p { margin: 0; }
+.story { max-width: 62ch; margin: 72px 0 40px; }
+.story p { margin: 12px 0; }
+.screenshot img { display: block; width: 100%; }
+@media (max-width: 767px) {
+  main:not(.screenshot) { padding: 88px 20px 72px; }
+  h1 { font-size: 34px; }
+}

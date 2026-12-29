@@ -1,25 +1,26 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
-import { SIZE_LIMIT, findOversized, findRuntimeDependencies } from './package-rules.mjs';
+import { findRuntimeDependencies, groupSizes } from './package-rules.mjs';
 
 const root = process.argv[2];
 if (!root) throw new Error('Usage: node scripts/check-package.mjs <package directory>');
 
 const dist = join(root, 'dist');
 const files = Object.fromEntries(
-  readdirSync(dist)
+  readdirSync(dist, { recursive: true })
+    .map((name) => name.replaceAll('\\', '/'))
     .filter((name) => name.endsWith('.js'))
     .map((name) => [name, readFileSync(join(dist, name))]),
 );
 if (Object.keys(files).length === 0) throw new Error(`No built scripts in ${dist}`);
 
-for (const [name, content] of Object.entries(files)) {
-  console.log(`${name}: ${gzipSync(content).length} bytes compressed (limit ${SIZE_LIMIT})`);
-}
+const groups = groupSizes(files);
+for (const { name, size, limit } of groups) console.log(`${name}: ${size} bytes compressed (limit ${limit})`);
 
 const errors = [
-  ...findOversized(files).map(({ name, size }) => `${name} is ${size} bytes compressed, limit is ${SIZE_LIMIT}`),
+  ...groups
+    .filter(({ size, limit }) => size > limit)
+    .map(({ name, size, limit }) => `${name} is ${size} bytes compressed, limit is ${limit}`),
   ...findRuntimeDependencies(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))).map(
     (name) => `Runtime dependency is not allowed: ${name}`,
   ),

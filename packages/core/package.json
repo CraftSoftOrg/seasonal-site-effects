@@ -3,10 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "git+https://github.com/CraftSoftOrg/seasonal-site-effects.git", "directory": "packages/core" },
   "type": "module",
   "files": ["dist"],
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/index.js" },
+    "./auto": { "types": "./dist/types/auto.d.ts", "default": "./dist/auto.js" }
+  },
+  "sideEffects": ["./dist/auto.js"],
   "scripts": {
     "typecheck": "tsc",
-    "build": "vite build"
+    "build": "vite build && tsc -p tsconfig.types.json"
   }
 }
