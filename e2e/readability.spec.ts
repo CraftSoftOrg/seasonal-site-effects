@@ -37,7 +37,8 @@ for (const id of OCCASIONS) {
       const clean = Math.min(...texts.map(({ color, back }) => contrast(color, back)));
       let [lowest, covered] = [Infinity, 0];
       const ratio = canvas.width / innerWidth;
-      for (let frame = 0; frame < 20; frame += 1) {
+      // Pieces fly at random: after 20 frames, wait on until one has crossed a text, for 15 seconds at most.
+      for (let frame = 0; frame < 20 || (covered === 0 && frame < 100); frame += 1) {
         await new Promise((resolve) => setTimeout(resolve, 150));
         for (const { rect, color, back } of texts) {
           const { data } = canvas
