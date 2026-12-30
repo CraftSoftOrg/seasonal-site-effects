@@ -1,6 +1,6 @@
 {
-  "name": "seasonal-site-effects",
-  "version": "0.1.0",
+  "name": "@craftsoft/seasonal-site-effects",
+  "version": "0.1.1",
   "description": "Holiday and season decorations for any website: Tet, Mid-Autumn, Christmas and the four seasons, with a banner. No dependencies, never blocks clicks.",
   "keywords": [
     "tet",

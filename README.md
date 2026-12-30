@@ -28,7 +28,7 @@ Without `?decor-preview`, the sample follows today's date. `pnpm demo:phone` als
 
 | Path | Content |
 |---|---|
-| `packages/core` | The `seasonal-site-effects` package |
+| `packages/core` | The `@craftsoft/seasonal-site-effects` package |
 | `apps/settings` | Settings page |
 | `examples` | Sample websites |
 | `e2e` | Browser tests |
@@ -42,4 +42,4 @@ pnpm check   # types, lint, tests, build, size limit
 pnpm e2e     # browser tests on the built files; run `pnpm exec playwright install` once
 ```
 
-Pushing a tag such as `v0.1.0` checks and packs `packages/core` in CI. CI publishes it to npm only when the repository variable `NPM_PUBLISH` is `true`; the first version has to be published by hand, then npm can trust the workflow.
+Pushing a tag such as `v0.1.1` checks and packs `packages/core` in CI. CI publishes it to npm only when the repository variable `NPM_PUBLISH` is `true`; the first version has to be published by hand, then npm can trust the workflow.
