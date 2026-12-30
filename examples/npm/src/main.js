@@ -1,3 +1,3 @@
-import { start } from 'seasonal-site-effects';
+import { start } from '@craftsoft/seasonal-site-effects';
 
 start();

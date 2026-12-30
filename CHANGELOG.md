@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-30)
+
+- The package is now named `@craftsoft/seasonal-site-effects`. Code and behaviour are the same as 0.1.0.
+
 ## 0.1.0 (2026-12-30)
 
 First release.
