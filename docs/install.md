@@ -6,7 +6,7 @@
 
 ### Cách 1: website HTML, WordPress, PHP
 
-1. Tải file `seasonal-site-effects-0.1.0.tgz` ở [trang phát hành](https://github.com/CraftSoftOrg/seasonal-site-effects/releases), giải nén, rồi chép **toàn bộ nội dung** thư mục `package/dist` vào website, ví dụ thư mục `/decor/`. Giữ nguyên thư mục con `art`.
+1. Tải file `craftsoft-seasonal-site-effects-0.1.1.tgz` ở [trang phát hành](https://github.com/CraftSoftOrg/seasonal-site-effects/releases), giải nén, rồi chép **toàn bộ nội dung** thư mục `package/dist` vào website, ví dụ thư mục `/decor/`. Giữ nguyên thư mục con `art`.
 2. Tạo file `decor.config.json` ở thư mục gốc của website. Lấy nội dung bằng nút **Chép cấu hình** ở trang setting.
 3. Thêm một dòng vào `<head>`:
 
@@ -25,19 +25,19 @@ Bốn mùa tắt sẵn. Muốn hiện thì bật ở trang setting; gặp ngày 
 Không muốn tự đặt file thì lấy thẳng từ jsDelivr (dùng được khi package đã có trên npm), luôn ghi đủ số phiên bản:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/seasonal-site-effects@0.1.0/dist/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@craftsoft/seasonal-site-effects@0.1.1/dist/auto.js"></script>
 ```
 
 ### Cách 2: dự án dùng npm (React, Vue, Next.js…)
 
 ```bash
-npm install seasonal-site-effects
+npm install @craftsoft/seasonal-site-effects
 ```
 
 (Dùng được khi package đã có trên npm.) Đặt `decor.config.json` trong thư mục `public`, rồi gọi một lần ở phía trình duyệt:
 
 ```js
-import { start } from 'seasonal-site-effects';
+import { start } from '@craftsoft/seasonal-site-effects';
 
 start();
 ```

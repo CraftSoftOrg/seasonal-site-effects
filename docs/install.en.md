@@ -6,7 +6,7 @@
 
 ### Option 1: plain HTML, WordPress, PHP
 
-1. Download `seasonal-site-effects-0.1.0.tgz` from the [releases](https://github.com/CraftSoftOrg/seasonal-site-effects/releases), unpack it, and copy **everything inside** `package/dist` to your website, for example to `/decor/`. Keep the `art` folder.
+1. Download `craftsoft-seasonal-site-effects-0.1.1.tgz` from the [releases](https://github.com/CraftSoftOrg/seasonal-site-effects/releases), unpack it, and copy **everything inside** `package/dist` to your website, for example to `/decor/`. Keep the `art` folder.
 2. Create `decor.config.json` in the root folder of your website. Get its content with the **Copy settings** button on the settings page.
 3. Add one line to `<head>`:
 
@@ -19,19 +19,19 @@ Open `https://your-site/?decor-preview=tet` to see an occasion before its date. 
 If you would rather not host the files, load them from jsDelivr (works once the package is on npm). Always write the full version number:
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/npm/seasonal-site-effects@0.1.0/dist/auto.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@craftsoft/seasonal-site-effects@0.1.1/dist/auto.js"></script>
 ```
 
 ### Option 2: npm projects (React, Vue, Next.js…)
 
 ```bash
-npm install seasonal-site-effects
+npm install @craftsoft/seasonal-site-effects
 ```
 
 (Works once the package is on npm.) Put `decor.config.json` in your `public` folder, then call once in the browser:
 
 ```js
-import { start } from 'seasonal-site-effects';
+import { start } from '@craftsoft/seasonal-site-effects';
 
 start();
 ```
