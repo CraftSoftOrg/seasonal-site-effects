@@ -1,6 +1,7 @@
 name: Release
 
-# Publishes packages/core when a tag such as v1.0.0 is pushed.
+# Checks and packs packages/core when a tag such as v1.0.0 is pushed.
+# It publishes to npm only when the repository variable NPM_PUBLISH is "true".
 # npm trusts this workflow by name (trusted publishing), so there is no token to keep or leak.
 on:
   push:
@@ -50,6 +51,7 @@ jobs:
   # The only job that may identify itself to npm. It installs and builds nothing.
   publish:
     needs: pack
+    if: vars.NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: npm

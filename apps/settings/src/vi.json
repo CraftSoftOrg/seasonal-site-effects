@@ -1,6 +1,8 @@
 {
   "title": "Trang trí website theo lễ và mùa",
   "intro": "Chọn trang trí theo lễ, theo mùa và viết banner, rồi chép cấu hình dán vào website.",
+  "docs": "Cách cài vào website",
+  "docs.url": "https://github.com/CraftSoftOrg/seasonal-site-effects/blob/main/docs/install.md",
   "language": "Ngôn ngữ",
   "part": "Phần cần chỉnh",
   "part.decoration": "Trang trí",

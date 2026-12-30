@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "scripts": { "build": "vite build --base ./" },
-  "dependencies": { "@seasonal-site-effects/core": "workspace:*" }
+  "dependencies": { "seasonal-site-effects": "workspace:*" }
 }

@@ -1,6 +1,10 @@
 # seasonal-site-effects
 
-Decorative layer for websites: Tet, Mid-Autumn, Christmas and the four seasons (off by default). Not published yet.
+Decorative layer for websites: Tet, Mid-Autumn, Christmas and the four seasons (off by default), plus a banner. No dependencies, no tracking, never blocks clicks.
+
+- **[Settings page](https://craftsoftorg.github.io/seasonal-site-effects/)** (Vietnamese and English)
+- **Install guide:** [English](docs/install.en.md) · [Tiếng Việt](docs/install.md)
+- [Releases](https://github.com/CraftSoftOrg/seasonal-site-effects/releases) · [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
 
 ## Try it locally
 
@@ -24,12 +28,12 @@ Without `?decor-preview`, the sample follows today's date. `pnpm demo:phone` als
 
 | Path | Content |
 |---|---|
-| `packages/core` | The package that will be published |
+| `packages/core` | The `seasonal-site-effects` package |
 | `apps/settings` | Settings page |
 | `examples` | Sample websites |
 | `e2e` | Browser tests |
 | `spikes` | Throwaway probes; never imported by `packages` |
-| `docs` | [Install guide](docs/install.md), [accessibility results](docs/accessibility.md), [picture sources](docs/art.md), release notes (Vietnamese) |
+| `docs` | [accessibility results](docs/accessibility.md), [picture sources](docs/art.md), release notes (Vietnamese) |
 
 ## Development
 
@@ -38,4 +42,4 @@ pnpm check   # types, lint, tests, build, size limit
 pnpm e2e     # browser tests on the built files; run `pnpm exec playwright install` once
 ```
 
-Pushing a tag such as `v1.0.0` publishes `packages/core` from CI. It is refused while the package is private or has no licence.
+Pushing a tag such as `v0.1.0` checks and packs `packages/core` in CI. CI publishes it to npm only when the repository variable `NPM_PUBLISH` is `true`; the first version has to be published by hand, then npm can trust the workflow.

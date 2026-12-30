@@ -747,7 +747,7 @@ function build(): void {
   controls = [switcher, switchParts, ...parts.decoration, ...parts.banner, preview, result, steps];
   switcher.element.classList.add('language');
   document.body.replaceChildren(
-    h('header', {}, h('div', {}, h('h1', {}, t('title')), h('p', {}, t('intro'))), switcher.element),
+    h('header', {}, h('div', {}, h('h1', {}, t('title')), h('p', {}, t('intro')), h('p', {}, h('a', { href: t('docs.url') }, t('docs')))), switcher.element),
     h(
       'main',
       {},
