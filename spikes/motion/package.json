@@ -1,0 +1,11 @@
+{
+  "name": "@seasonal-site-effects/spike-motion",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "build": "vite build",
+    "phone": "vite build && vite preview --host --port 4310 --strictPort"
+  }
+}

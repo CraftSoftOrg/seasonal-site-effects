@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Motion probe</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="content"></main>
+    <section id="panel">
+      <label><span data-text="device"></span><input id="device" autocomplete="off" /></label>
+      <button id="measure" data-text="measure"></button>
+      <button id="toggle" data-text="toggle"></button>
+      <p id="status" role="status"></p>
+      <div id="output" hidden>
+        <textarea id="result" readonly rows="6"></textarea>
+        <a id="download" download="motion-result.json" data-text="download"></a>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
