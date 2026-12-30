@@ -1,12 +1,12 @@
 # Cài trang trí vào website
 
-> Package **chưa phát hành** trên npm, tên chính thức cũng chưa chốt. Hiện chỉ cài được bằng cách tự đặt file (cách 1).
+> Bản 0.1. [English](install.en.md). Chỉnh cấu hình ở [trang setting](https://craftsoftorg.github.io/seasonal-site-effects/), đủ tiếng Việt và tiếng Anh.
 
 ## Cài trong 3 bước
 
 ### Cách 1: website HTML, WordPress, PHP
 
-1. Chạy `pnpm build`, rồi chép **toàn bộ nội dung** `packages/core/dist` vào website, ví dụ thư mục `/decor/`. Giữ nguyên thư mục con `art`.
+1. Tải file `seasonal-site-effects-0.1.0.tgz` ở [trang phát hành](https://github.com/CraftSoftOrg/seasonal-site-effects/releases), giải nén, rồi chép **toàn bộ nội dung** thư mục `package/dist` vào website, ví dụ thư mục `/decor/`. Giữ nguyên thư mục con `art`.
 2. Tạo file `decor.config.json` ở thư mục gốc của website. Lấy nội dung bằng nút **Chép cấu hình** ở trang setting.
 3. Thêm một dòng vào `<head>`:
 
@@ -22,12 +22,22 @@ Bốn mùa tắt sẵn. Muốn hiện thì bật ở trang setting; gặp ngày 
 
 **Viền nở dần.** Bật mục "Viền nở dần khi cuộn trang": viền thưa ở đầu trang và nở đủ khi khách đọc đến cuối. Tắt sẵn.
 
+Không muốn tự đặt file thì lấy thẳng từ jsDelivr (dùng được khi package đã có trên npm), luôn ghi đủ số phiên bản:
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/seasonal-site-effects@0.1.0/dist/auto.js"></script>
+```
+
 ### Cách 2: dự án dùng npm (React, Vue, Next.js…)
 
-Dùng được sau khi phát hành. Đặt `decor.config.json` trong thư mục `public`, rồi gọi một lần ở phía trình duyệt:
+```bash
+npm install seasonal-site-effects
+```
+
+(Dùng được khi package đã có trên npm.) Đặt `decor.config.json` trong thư mục `public`, rồi gọi một lần ở phía trình duyệt:
 
 ```js
-import { start } from '@seasonal-site-effects/core';
+import { start } from 'seasonal-site-effects';
 
 start();
 ```
@@ -72,7 +82,7 @@ Cần cho phép:
 script-src 'self'; connect-src 'self'; img-src 'self' data:
 ```
 
-`data:` cần cho hình vì hình nằm sẵn trong file mã. Không cần `unsafe-inline` hay `unsafe-eval`.
+Nếu dùng jsDelivr thì thêm `https://cdn.jsdelivr.net` vào `script-src`. `data:` cần cho hình vì hình nằm sẵn trong file mã. Không cần `unsafe-inline` hay `unsafe-eval`.
 
 ## Package làm gì và không làm gì
 

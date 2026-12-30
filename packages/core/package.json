@@ -1,18 +1,47 @@
 {
-  "name": "@seasonal-site-effects/core",
-  "version": "0.0.0",
-  "private": true,
-  "license": "UNLICENSED",
-  "repository": { "type": "git", "url": "git+https://github.com/CraftSoftOrg/seasonal-site-effects.git", "directory": "packages/core" },
-  "type": "module",
-  "files": ["dist"],
-  "exports": {
-    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/index.js" },
-    "./auto": { "types": "./dist/types/auto.d.ts", "default": "./dist/auto.js" }
+  "name": "seasonal-site-effects",
+  "version": "0.1.0",
+  "description": "Holiday and season decorations for any website: Tet, Mid-Autumn, Christmas and the four seasons, with a banner. No dependencies, never blocks clicks.",
+  "keywords": [
+    "tet",
+    "mid-autumn",
+    "christmas",
+    "snow",
+    "seasonal",
+    "decoration",
+    "banner",
+    "vietnam"
+  ],
+  "license": "MIT",
+  "homepage": "https://craftsoftorg.github.io/seasonal-site-effects/",
+  "bugs": "https://github.com/CraftSoftOrg/seasonal-site-effects/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CraftSoftOrg/seasonal-site-effects.git",
+    "directory": "packages/core"
   },
-  "sideEffects": ["./dist/auto.js"],
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/types/auto.d.ts",
+      "default": "./dist/auto.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/auto.js"
+  ],
   "scripts": {
     "typecheck": "tsc",
     "build": "vite build && tsc -p tsconfig.types.json"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

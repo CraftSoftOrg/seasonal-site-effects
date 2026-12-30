@@ -1,3 +1,3 @@
-import { start } from '@seasonal-site-effects/core';
+import { start } from 'seasonal-site-effects';
 
 start();

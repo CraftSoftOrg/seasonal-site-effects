@@ -1,7 +1,7 @@
 {
   "name": "@seasonal-site-effects/settings",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "typecheck": "tsc",

@@ -1,6 +1,8 @@
 {
   "title": "Holiday and season decorations for your website",
   "intro": "Pick decorations for holidays and seasons, write a banner, then copy the settings into your website.",
+  "docs": "How to install on your website",
+  "docs.url": "https://github.com/CraftSoftOrg/seasonal-site-effects/blob/main/docs/install.en.md",
   "language": "Language",
   "part": "What to set up",
   "part.decoration": "Decoration",
